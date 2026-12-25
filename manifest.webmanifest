@@ -1,6 +1,6 @@
 {
- "name": "Golf shot tracker",
- "short_name": "Shot tracker",
+ "name": "BagMan",
+ "short_name": "BagMan",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
