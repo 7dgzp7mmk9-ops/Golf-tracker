@@ -102,7 +102,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--chip)}
 .ht td,.ht th{padding:5px 6px}
 .ht select,.ht input{min-height:38px;padding:5px 8px;width:100%}
 .sep{height:1px;background:var(--line);margin:14px 0}
-@media(max-width:600px){.bar h1{font-size:25px}nav{width:100%}nav button{flex:1}}
+@media(max-width:600px){.bar h1{font-size:25px}nav{width:100%}nav button{flex:1;padding:10px 2px;font-size:14px}}
 footer{max-width:1240px;margin:0 auto;padding:0 16px 40px}footer .status{color:var(--mut);font-size:13px;margin:0}
 .rhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
 .rt h2{font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -133,6 +133,10 @@ table.cmp td:first-child{color:var(--mut)}
 @media(max-width:600px){.maphint{display:none}.swr{grid-template-columns:minmax(0,1fr) auto!important;row-gap:4px}.swr>span:last-child{white-space:nowrap}.swr>span:first-child{grid-column:1/-1}.swr>span:first-child br,.swr>span:first-child .mut{display:none}.swr .swt{grid-column:1}.hm{display:none}.kpis.k3 .kpi .v{font-size:26px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}table.cmp th,table.cmp td{padding:6px 4px}}
 .zbtns{position:absolute;right:10px;top:10px;display:grid;gap:6px}.zbtns button{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.92);color:#13201a;font:700 22px Inter,sans-serif;box-shadow:0 1px 4px #0004;cursor:pointer}
 #pmap svg{touch-action:none}
+.clist{list-style:none;margin:8px 0 0;padding:0}.clist li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}.clist li:last-child{border:0}
+.clist b{font-size:17px}.clist small{display:block;color:var(--mut);font-size:13px}.clist .cv{font:700 30px/1 "Barlow Semi Condensed",sans-serif;text-align:right}.clist .cv small{font:500 13px Inter,sans-serif;text-align:right}.clist li.none{opacity:.45}
+.rgin{display:flex;gap:8px;margin-top:14px}.rgin input{flex:1;font:700 28px "Barlow Semi Condensed",sans-serif;text-align:center;min-height:56px}.rgin .btn{min-width:96px;font-size:17px}
+.rgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.rgs button{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:9px;padding:6px 10px;font:600 14px Inter,sans-serif;cursor:pointer}.rgs button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
 .yd{position:absolute;left:10px;top:10px;display:grid;gap:5px;pointer-events:none}
 .yd div{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.93);color:#13201a;border-radius:9px;padding:3px 9px 3px 7px;box-shadow:0 1px 4px #0003;width:max-content}
 .yd b{font:700 20px/1.1 "Barlow Semi Condensed",sans-serif;min-width:30px}.yd span{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#4d5b52}
@@ -160,12 +164,12 @@ table.cmp td:first-child{color:var(--mut)}
 <body>
 <header><div class="bar">
 <h1><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><line x1="9" y1="3" x2="9" y2="27" stroke="#fff" stroke-width="2.5"/><path d="M10 4l13 5-13 5z" fill="#e2412b"/><ellipse cx="13" cy="27" rx="10" ry="2.5" fill="#8fd16a"/></svg>Shot tracker</h1>
-<nav aria-label="Views"><button data-v="play">Play</button><button data-v="stats">Stats</button><button data-v="courses">Courses</button></nav>
+<nav aria-label="Views"><button data-v="play">Play</button><button data-v="stats">Stats</button><button data-v="caddy">Caddy</button><button data-v="range">Range</button><button data-v="courses">Courses</button></nav>
 </div></header>
 <main>
 <section id="v-play"></section>
 <section id="v-stats" hidden></section>
-<section id="v-courses" hidden></section>
+<section id="v-caddy" hidden></section><section id="v-range" hidden></section><section id="v-courses" hidden></section>
 </main>
 <footer><p class="status" id="status">Loading your data…</p></footer>
 <div id="toast" role="status"></div>
@@ -195,7 +199,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=s=>{const [y,m,d]=String(s).split('-').map(Number);const o={day:'numeric',month:'short'};if(y!==new Date().getFullYear())o.year='numeric';return new Date(y,m-1,d).toLocaleDateString(undefined,o)};
 
 /* ---------- state ---------- */
-let S={courses:{},rounds:{},settings:{id:'settings',unit:'m',hcp:'mine'}};
+let S={courses:{},rounds:{},range:{},settings:{id:'settings',unit:'m',hcp:'mine'}};
 let ui={view:'play',roundId:null,hole:1,pending:null,club:null,edit:null,courseId:null,setupHole:1,setupMode:'tee',statCourse:'all',statN:'10',patHole:1,delArm:null,newCourse:'',newDate:today(),cmp:null,aim:false,target:null,qs:null};
 let db=null,uid=null,assets=null,cloud=false;
 const unit=()=>S.settings.unit||'m';
@@ -207,7 +211,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
 
 /* ---------- persistence ---------- */
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
-function lsLoad(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d&&d.courses){S.courses=d.courses;S.rounds=d.rounds||{};S.settings=Object.assign(S.settings,d.settings||{})}}catch(e){}}
+function lsLoad(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d&&d.courses){S.courses=d.courses;S.rounds=d.rounds||{};S.range=d.range||{};S.settings=Object.assign(S.settings,d.settings||{})}}catch(e){}}
 const queue={};
 const col=()=>db.collection('data/users/'+uid);
 function push(obj){
@@ -217,11 +221,11 @@ function push(obj){
 }
 function put(kind,obj){
   obj.kind=kind;obj.updated=Date.now();
-  if(kind==='course')S.courses[obj.id]=obj;else if(kind==='round')S.rounds[obj.id]=obj;else S.settings=obj;
+  if(kind==='course')S.courses[obj.id]=obj;else if(kind==='round')S.rounds[obj.id]=obj;else if(kind==='range')S.range[obj.id]=obj;else S.settings=obj;
   lsSave();push(obj);
 }
 function remove(id){
-  delete S.courses[id];delete S.rounds[id];lsSave();
+  delete S.courses[id];delete S.rounds[id];delete S.range[id];lsSave();
   if(db&&uid)queue[id]=(queue[id]||Promise.resolve()).then(()=>col().doc(id).delete()).catch(()=>{});
 }
 async function connect(){
@@ -238,13 +242,13 @@ async function connect(){
     const seen=new Set();
     for(const d of snap.docs){
       const o=JSON.parse(JSON.stringify(d.data()||{}));seen.add(d.id);
-      const mine=o.kind==='course'?S.courses[d.id]:o.kind==='round'?S.rounds[d.id]:o.kind==='settings'?S.settings:null;
+      const mine=o.kind==='course'?S.courses[d.id]:o.kind==='round'?S.rounds[d.id]:o.kind==='range'?S.range[d.id]:o.kind==='settings'?S.settings:null;
       if(!mine||(o.updated||0)>=(mine.updated||0)){
-        if(o.kind==='course')S.courses[d.id]=o;else if(o.kind==='round')S.rounds[d.id]=o;else if(o.kind==='settings')S.settings=Object.assign(S.settings,o);
+        if(o.kind==='course')S.courses[d.id]=o;else if(o.kind==='round')S.rounds[d.id]=o;else if(o.kind==='range')S.range[d.id]=o;else if(o.kind==='settings')S.settings=Object.assign(S.settings,o);
       }else push(mine);
     }
     if(!snap.metadata||!snap.metadata.fromCache){
-      for(const o of [...Object.values(S.courses),...Object.values(S.rounds)])if(!seen.has(o.id))push(o);
+      for(const o of [...Object.values(S.courses),...Object.values(S.rounds),...Object.values(S.range)])if(!seen.has(o.id))push(o);
       if(!seen.has('settings')&&S.settings.updated)push(S.settings);
     }
     cloud=true;lsSave();
@@ -337,6 +341,7 @@ const toPar=v=>v===0?'E':v>0?'+'+v:String(v);
 
 /* ---------- club averages ---------- */
 function clubAvgs(){const m={};for(const r of Object.values(S.rounds)){const c=S.courses[r.courseId];if(!c)continue;for(const [hn,hd] of Object.entries(r.holes||{})){const n=+hn;if(!c.holes[n-1])continue;const g=geo(c,n),w=walk(c,n,hd);(hd.shots||[]).forEach((sh,i)=>{if(!sh.club||sh.est||sh.lie==='OB'||sh.lie==='Penalty')return;const dd=g.d(w.starts[i],sh);if(dd){(m[sh.club]=m[sh.club]||[]).push(dd)}})}}
+  for(const ss of Object.values(S.range||{}))for(const x of ss.shots||[])if(x.club&&x.d>0)(m[x.club]=m[x.club]||[]).push(x.d);
   const o={};for(const k of CLUBS)o[k]=m[k]&&m[k].length>=3?m[k].reduce((a,b)=>a+b,0)/m[k].length:CLUBDEF[k];return o}
 function guessClub(dist,first,par,lie){if(first&&par>3)return'D';if(lie==='Fringe'||lie==='Green')return'P';if(dist==null)return null;const a=clubAvgs();let best=null,bd=1e9;for(const k of CLUBS){if(k==='P')continue;const x=Math.abs(a[k]-dist);if(x<bd){bd=x;best=k}}return best}
 
@@ -365,7 +370,7 @@ function caddieHTML(c,n,r,hd,dist,lie){if(dist==null)return'';const h=c.holes[n-
   P.clubs.forEach(([k,d],i)=>li.push(`${i?'Then':'Shot'} ${CLUBN[k]} · ${fmtD(Math.min(d,a[k]))}`));
   const cf=clubConf(),ks=[...new Set(P.clubs.map(x=>x[0]))].filter(k=>cf[k]&&cf[k].n>=3);
   const conf=ks.map(k=>{const p=Math.round(cf[k].ok/cf[k].n*100);return`<div class="conf"><span>${CLUBN[k]}</span><div><i style="width:${p}%"></i></div><b>${p}%</b></div>`}).join('');
-  return`<details class="cad"${ui.cadOpen?' open':''} data-cad="1"><summary>Caddie <span>· ${esc(sum)}</span></summary><ul>${li.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${conf?`<div class="lbl">Club confidence</div><div style="display:grid;gap:6px">${conf}</div>`:''}</details>`}
+  return`<details class="cad"${ui.cadOpen?' open':''} data-cad="1"><summary>Plan <span>· ${esc(sum)}</span></summary><ul>${li.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${conf?`<div class="lbl">Club confidence</div><div style="display:grid;gap:6px">${conf}</div>`:''}</details>`}
 const WHS={3:[1,-2],4:[1,-1],5:[1,0],6:[2,-1],7:[2,0],8:[2,0],9:[3,0],10:[3,0],11:[3,0],12:[4,0],13:[4,0],14:[4,0],15:[5,0],16:[5,0],17:[6,0],18:[6,0],19:[7,0],20:[8,0]};
 function roundDiff(r){const c=S.courses[r.courseId];if(!c)return null;const PL=played(c,r);let ags=0,par=0;for(const k of PL){const sc=holeScore(r.holes?.[k]);if(sc==null)return null;const h=c.holes[k-1],so=shotsOn(c,k,r);ags+=Math.min(sc,h.par+2+(so!=null?so:3));par+=h.par}const d=ags-par;return PL.length<18?d*18/PL.length:d}
 function hIndex(){const ds=sortedRounds().map(roundDiff).filter(v=>v!=null).slice(0,20);if(ds.length<3)return{n:ds.length};const [k,adj]=WHS[ds.length];const low=[...ds].sort((a,b)=>a-b).slice(0,k);return{n:ds.length,v:Math.min(54,Math.round((low.reduce((a,b)=>a+b,0)/k+adj)*10)/10)}}
@@ -436,8 +441,8 @@ function svgPoint(svg,ev){
 function setView(v){ui.view=v;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render()}
 function render(){
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===ui.view));
-  for(const v of['play','stats','courses'])$('v-'+v).hidden=v!==ui.view;
-  ({play:renderPlay,stats:renderStats,courses:renderCourses})[ui.view]();
+  for(const v of['play','stats','caddy','range','courses'])$('v-'+v).hidden=v!==ui.view;
+  ({play:renderPlay,stats:renderStats,caddy:renderCaddy,range:renderRange,courses:renderCourses})[ui.view]();
 }
 const sortedRounds=()=>Object.values(S.rounds).filter(r=>S.courses[r.courseId]).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
 const courseList=()=>Object.values(S.courses).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
@@ -540,6 +545,24 @@ function clubChips(sel){return`<div class="chips grid" aria-label="Club">${CLUBS
 function greenFrom(c,n,q){const G={dir:null,d:null};if(!q)return G;const g=geo(c,n),pin=pinOf(c,n),tee=teeOf(c,n),rel=g.rel(tee,q,pin);if(!rel)return G;const off=rel.along-rel.D,lat=rel.lat,d=Math.hypot(off,lat);G.d=Math.max(1,Math.round(unit()==='yd'?d/0.9144:d));if(d<1){G.dir='C';return G}
   const fb=Math.abs(off)>d*.38?(off>0?'B':'F'):'',lr=Math.abs(lat)>d*.38?(lat>0?'R':'L'):'';G.dir=(fb+lr)||'C';return G}
 function lieChips(sel,dis){return`<div class="chips lies" aria-label="Where it finished">${LIES.map(k=>`<button class="chip" data-act="lie" data-k="${k}" aria-pressed="${sel===k}"${dis&&k!=='Green'&&k!=='Holed'?' disabled style="opacity:.45"':''}><i style="background:${LIEC[k]}"></i>${k}</button>`).join('')}</div>`}
+
+/* ----- caddy (club list) ----- */
+function clubData(){const m={};const add=(k,d,src)=>{const o=m[k]=m[k]||{c:[],r:[]};o[src].push(d)};
+  for(const r of Object.values(S.rounds)){const c=S.courses[r.courseId];if(!c)continue;for(const [hn,hd] of Object.entries(r.holes||{})){const n=+hn;if(!c.holes[n-1])continue;const g=geo(c,n),w=walk(c,n,hd);(hd.shots||[]).forEach((sh,i)=>{if(!sh.club||sh.club==='P'||sh.est||sh.lie==='OB'||sh.lie==='Penalty')return;const dd=g.d(w.starts[i],sh);if(dd)add(sh.club,dd,'c')})}}
+  for(const ss of Object.values(S.range||{}))for(const x of ss.shots||[])if(x.club&&x.d>0)add(x.club,x.d,'r');return m}
+function renderCaddy(){const m=clubData();const rows=CLUBS.filter(k=>k!=='P').map(k=>{const o=m[k],all=o?[...o.c,...o.r]:[];const a=all.length?all.reduce((x,y)=>x+y,0)/all.length:null;
+    return`<li${a==null?' class="none"':''}><span><b>${CLUBN[k]}</b><small>${a==null?'No shots yet':[o.c.length?o.c.length+' on course':'',o.r.length?o.r.length+' at the range':''].filter(Boolean).join(' · ')}</small></span><span class="cv">${a==null?'–':fromM(a).toFixed(0)}<small>${a==null?'':'longest '+fromM(Math.max(...all)).toFixed(0)+' '+unit()}</small></span></li>`}).join('');
+  $('v-caddy').innerHTML=`<div class="card"><h2>Caddy</h2><ul class="clist">${rows}</ul></div>`}
+
+/* ----- range ----- */
+function renderRange(){const id='rg-'+today(),ss=S.range[id],shots=ss?ss.shots:[];const k=ui.rgClub||'7i';
+  const by={};shots.forEach((x,i)=>{(by[x.club]=by[x.club]||[]).push([x,i])});
+  const past=Object.values(S.range).filter(x=>x.id!==id&&(x.shots||[]).length).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  $('v-range').innerHTML=`<div class="card"><h2>Range</h2><div class="lbl">Club</div><div class="chips grid" aria-label="Club">${CLUBS.filter(x=>x!=='P').map(x=>`<button class="chip" data-act="rgClub" data-k="${x}" aria-pressed="${k===x}" title="${CLUBN[x]}">${x}</button>`).join('')}</div>
+  <form class="rgin" id="rg-form" autocomplete="off"><input id="rg-d" type="number" inputmode="numeric" min="1" max="400" placeholder="${unit()}" aria-label="Distance for ${esc(CLUBN[k])}"><button class="btn" type="submit">Log</button></form>
+  ${shots.length?`<div class="sep"></div><h3>Today · ${shots.length} shot${shots.length===1?'':'s'}</h3>${CLUBS.filter(c=>by[c]).map(c=>{const a=by[c].map(([x])=>x.d);return`<div style="margin-top:12px"><b>${CLUBN[c]}</b> <span class="mut">${fromM(a.reduce((p,q)=>p+q,0)/a.length).toFixed(0)} ${unit()} average · ${a.length} shot${a.length===1?'':'s'}</span><div class="rgs">${by[c].map(([x,i])=>`<button data-act="rgDel" data-i="${i}" aria-pressed="${ui.rgDel===i}" aria-label="${ui.rgDel===i?'Tap again to delete':'Shot of '+fromM(x.d).toFixed(0)}">${ui.rgDel===i?'Delete':fromM(x.d).toFixed(0)}</button>`).join('')}</div></div>`}).join('')}`:''}</div>
+  ${past.length?`<div class="card" style="margin-top:16px"><h3>Earlier sessions</h3><ul class="clist">${past.slice(0,20).map(x=>`<li><span><b>${fmtDate(x.date)}</b></span><span class="mut">${x.shots.length} shots</span></li>`).join('')}</ul></div>`:''}`;
+  if(ui.rgFocus){ui.rgFocus=false;$('rg-d')?.focus()}}
 
 /* ----- courses ----- */
 function newCourse(name,holes,demo){const N=holes;const pars=DEMO_PARS.slice(0,N);return{id:'c-'+uid8(),name,demo:!!demo,holes:pars.map(p=>({par:p,len:p===3?150:p===4?350:470})),created:Date.now()}}
@@ -756,6 +779,8 @@ document.addEventListener('click',async ev=>{
   case'qsave':{const h=c.holes[ui.hole-1];const q=ui.qs&&ui.qs.n===ui.hole?ui.qs:{s:h.par,p:2,f:null};hd.manual=q.s;hd.mputts=Math.min(q.p,q.s);if(q.f)hd.mfir=q.f;else delete hd.mfir;ui.qs=null;ui.target=null;put('round',r);render();return}
   case'gps':gpsToggle();return;
   case'here':{const me=GPS.pos&&llToCanvas(c,ui.hole,GPS.pos);if(!me)return;const w=walk(c,ui.hole,hd);ui.pending=me;ui.club=guessClub(geo(c,ui.hole).d(w.cur,me),hd.shots.length===0,c.holes[ui.hole-1].par,w.lie);ui.clubSet=false;render();return}
+  case'rgClub':ui.rgClub=b.dataset.k;ui.rgDel=null;ui.rgFocus=true;render();return;
+  case'rgDel':{const i=+b.dataset.i,id='rg-'+today(),ss=S.range[id];if(!ss)return;if(ui.rgDel===i){ss.shots.splice(i,1);ui.rgDel=null;put('range',ss)}else ui.rgDel=i;render();return}
   case'lenReset':{delete hd.len;put('round',r);render();return}
   case'manual':{const v=parseInt($('manual').value,10);if(!(v>0)){toast('Type a score first');return}hd.manual=v;put('round',r);render();return}
   case'toStats':setView('stats');return;
@@ -771,12 +796,13 @@ document.addEventListener('click',async ev=>{
   case'rmMap':{const x=S.courses[ui.courseId];delete x.map;delete x.mapW;delete x.mapH;put('course',x);render();return}
   case'rmHoleImg':{const x=S.courses[ui.courseId],h=x.holes[ui.setupHole-1];delete h.img;delete h.imgW;delete h.imgH;delete h.tee;delete h.pin;put('course',x);render();return}
   case'delCourse':{const id=ui.courseId;for(const x of Object.values(S.rounds))if(x.courseId===id)remove(x.id);remove(id);ui.courseId=null;ui.delArm=null;if(!S.rounds[ui.roundId])ui.roundId=null;render();return}
-  case'copyBk':{const t=JSON.stringify({courses:S.courses,rounds:S.rounds,settings:S.settings});$('bk').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copied')}catch(e){$('bk').select();toast('Select all and copy the text')}return}
-  case'restore':{try{const d=JSON.parse($('bk').value);let k=0;for(const x of Object.values(d.courses||{})){put('course',x);k++}for(const x of Object.values(d.rounds||{})){put('round',x);k++}toast('Restored '+k+' items');render();syncLib()}catch(e){toast('That text is not a valid backup')}return}
+  case'copyBk':{const t=JSON.stringify({courses:S.courses,rounds:S.rounds,range:S.range,settings:S.settings});$('bk').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copied')}catch(e){$('bk').select();toast('Select all and copy the text')}return}
+  case'restore':{try{const d=JSON.parse($('bk').value);let k=0;for(const x of Object.values(d.courses||{})){put('course',x);k++}for(const x of Object.values(d.rounds||{})){put('round',x);k++}for(const x of Object.values(d.range||{})){put('range',x);k++}toast('Restored '+k+' items');render();syncLib()}catch(e){toast('That text is not a valid backup')}return}
   }
 });
 /* tap a filled box: clear it so typing replaces the value; put it back if nothing typed */
 const clearable=t=>t&&t.tagName==='INPUT'&&/^(number|text|search|tel)$/.test(t.type)&&!t.readOnly&&!t.disabled;
+document.addEventListener('submit',ev=>{if(ev.target.id!=='rg-form')return;ev.preventDefault();const v=parseFloat($('rg-d').value);if(!(v>0)||v>450)return;const id='rg-'+today();const ss=S.range[id]||{id,date:today(),shots:[]};ss.shots.push({club:ui.rgClub||'7i',d:+toM(v).toFixed(1),t:Date.now()});ui.rgDel=null;ui.rgFocus=true;put('range',ss);render()});
 document.addEventListener('toggle',ev=>{if(ev.target.dataset&&ev.target.dataset.cad)ui.cadOpen=ev.target.open},true);
 document.addEventListener('focusin',ev=>{const t=ev.target;if(!clearable(t)||t.value===''||t.dataset.prev!=null)return;t.dataset.prev=t.value;t.dataset.ph=t.placeholder||'';t.placeholder=t.value;t.value=''});
 document.addEventListener('focusout',ev=>{const t=ev.target;if(!clearable(t)||t.dataset.prev==null)return;if(t.value==='')t.value=t.dataset.prev;t.placeholder=t.dataset.ph;delete t.dataset.prev;delete t.dataset.ph});
@@ -819,7 +845,7 @@ addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(['play','st
 function start(data){
   lsLoad();
   if(data&&data.ui)Object.assign(ui,data.ui,{pending:null});
-  const hv=location.hash.slice(1);if(['play','stats','courses'].includes(hv))ui.view=hv;
+  const hv=location.hash.slice(1);if(['play','stats','caddy','range','courses'].includes(hv))ui.view=hv;
   if(!S.rounds[ui.roundId])ui.roundId=null;
   window.claude?.hot?.snapshot?.(()=>({ui:{view:ui.view,roundId:ui.roundId,hole:ui.hole,courseId:ui.courseId,setupHole:ui.setupHole,statCourse:ui.statCourse,statN:ui.statN,patHole:ui.patHole}}));
   setStatus();render();connect().then(syncLib);
