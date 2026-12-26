@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f6f1,#0d1510);--card:light-dark(#ffffff,#16211a);--ink:light-dark(#13201a,#e6eee8);--mut:light-dark(#5d6b62,#9aaca0);--line:light-dark(#dde3dc,#2a382e);--g:#1d4a2a;--g2:#2f7a3f;--acc:#e2412b;--chip:light-dark(#eef2ec,#1f2c23)}
+:root{color-scheme:light;--bg:#f2f6f1;--card:#ffffff;--ink:#13201a;--mut:#5a6a60;--line:#dfe7de;--g:#1d4a2a;--g2:#2f7a3f;--acc:#e2412b;--chip:#eef4ec}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -192,6 +192,18 @@ body.inround header{display:none}body.inround main{padding:0 0 30px;max-width:64
 .hpick{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;font:600 21px Inter,sans-serif}
 .rbody{padding:12px}.rbody .tot{margin-top:0}.lenrow{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);margin:2px 0 10px}.lenrow input{width:72px;min-height:34px;padding:3px 6px;text-align:center}.lenrow input.moved{border-color:var(--acc);color:var(--acc);font-weight:700}
 @media(max-width:380px){.hs{font-size:40px}.hcard .k b{font-size:26px}.hcard .k span{font-size:13px}}
+
+.card{border:1px solid #e6ece4;box-shadow:0 1px 2px rgba(19,32,26,.05),0 4px 14px rgba(19,32,26,.04);border-radius:16px}
+header{box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.rtop{background:var(--g)!important}.hnav{background:var(--g)!important}.hnav>button,.hpick{background:rgba(255,255,255,.14)!important}
+.tot div{border:1px solid #e6ece4;box-shadow:0 1px 2px rgba(19,32,26,.04)}
+.hc{background:#fff;border-color:#e2e9e0}.hc[aria-current=true]{border-color:var(--g2);background:#f3faf2}
+.hc span.mk{background:#fff}.mk-e,.mk-d{box-shadow:0 0 0 2px #fff,0 0 0 3.5px currentColor!important}
+.chip{background:#fff;border-color:#dbe4d9}.chip[aria-pressed=true]{background:var(--g2);border-color:var(--g2);color:#fff}
+.btn.ghost{background:#edf3eb}
+.shots li{background:#f3f7f2}
+.lenrow input,select,input[type=text],input[type=number],input[type=date],textarea{background:#fff}
+.rtop input{background:rgba(255,255,255,.14)!important;color:#fff!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
