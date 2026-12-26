@@ -23,7 +23,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Semi Condensed",Inter,sans-serif;line-height:1.05;margin:0}
 h2{font-size:26px}h3{font-size:19px}
-header{background:var(--g);color:#fff}
+header{background:var(--g);color:#fff;position:sticky;top:0;z-index:55}main{min-height:calc(100svh - 140px)}
 .bar{max-width:1240px;margin:auto;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .bar h1{font-size:30px;flex:1;display:flex;align-items:center;gap:10px}
 .bar h1 svg{flex:none}
@@ -164,7 +164,7 @@ table.cmp td:first-child{color:var(--mut)}
 @media(max-width:600px){table{font-size:13px}.swr{grid-template-columns:7.5em minmax(0,1fr) 6em;font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 
 body.inround header{display:none}body.inround main{padding:0 0 30px;max-width:640px}
-.rtop{display:grid;grid-template-columns:44px minmax(0,1fr) 64px;align-items:center;gap:10px;background:#0f1a13;color:#fff;padding:max(8px,env(safe-area-inset-top)) 10px 8px}
+.rtop{position:sticky;top:0;z-index:55;display:grid;grid-template-columns:44px minmax(0,1fr) 64px;align-items:center;gap:10px;background:#0f1a13;color:#fff;padding:max(8px,env(safe-area-inset-top)) 10px 8px}
 .rtop h2{text-align:center;font-size:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rtop .back{width:44px;height:40px;border-radius:10px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;font-size:24px;line-height:1;cursor:pointer}
 .rtop input{width:64px;min-height:38px;background:#ffffff14;border:1px solid #ffffff40;color:#fff;text-align:center;padding:4px;border-radius:10px}.rtop input::placeholder{color:#ffffffa0}
@@ -205,7 +205,7 @@ body.inround header{display:none}body.inround main{padding:0 0 30px;max-width:64
 <section id="v-caddy" hidden></section><section id="v-range" hidden></section><section id="v-courses" hidden></section>
 </main>
 <footer><p class="status" id="status">Loading your data…</p></footer>
-<nav aria-label="Views"><button data-v="play">Play</button><button data-v="stats">Stats</button><button data-v="caddy">Caddy</button><button data-v="range">Range</button><button data-v="courses">Courses</button></nav>
+<nav aria-label="Views"><button data-v="play">Play</button><button data-v="stats">Stats</button><button data-v="caddy">Bag</button><button data-v="range">Range</button><button data-v="courses">Courses</button></nav>
 <div id="toast" role="status"></div>
 <script>
 {
@@ -692,7 +692,7 @@ function renderCaddy(){const m=clubData(),man=S.settings.man||{},A=clubAvgs();co
     return`<li class="${a==null?'none':''}${ed===k?' open':''}"><button class="crow" data-act="cEdit" data-k="${esc(k)}" aria-expanded="${ed===k}"><span><b>${esc(CLUBN[k])}</b><small>${sub}</small></span><span class="cv">${a==null?'–':fromM(a).toFixed(0)}<small>${a==null?'':all.length?'longest '+fromM(Math.max(...all)).toFixed(0)+' '+unit():unit()}</small></span></button>
     ${ed===k?`<form class="cedit" data-k="${esc(k)}" autocomplete="off"><label>Your distance (${unit()})<input id="ce-d" type="number" inputmode="numeric" min="5" max="400" value="${man[k]?fromM(man[k].d).toFixed(0):''}" placeholder="${fromM(A[k]).toFixed(0)}"></label><button class="btn" type="submit">Save</button>${man[k]?`<button class="btn ghost" type="button" data-act="cClear" data-k="${esc(k)}">Clear</button>`:''}${ui.cDel===k?`<button class="btn warn" type="button" data-act="cDel" data-k="${esc(k)}">Remove ${esc(CLUBN[k])}</button>`:`<button class="btn ghost" type="button" data-act="cDelArm" data-k="${esc(k)}">Remove</button>`}</form>`:''}</li>`}).join('');
   const sugg=[...CLUBS0.filter(k=>!CLUBS.includes(k)).map(k=>CLUBN[k]),'2 iron','3 iron','3 hybrid','4 hybrid','5 hybrid','7 wood','4 wood','60° wedge','52° wedge','56° wedge'].filter(x=>!CLUBS.some(k=>CLUBN[k].toLowerCase()===x.toLowerCase()));
-  $('v-caddy').innerHTML=`<div class="card"><h2>Caddy</h2><ul class="clist">${rows}</ul><div class="sep"></div><form class="cadd" id="c-add" autocomplete="off"><input id="ca-n" type="text" list="ca-l" placeholder="Add a club" aria-label="Club name"><datalist id="ca-l">${sugg.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><input id="ca-d" type="number" inputmode="numeric" min="5" max="400" placeholder="${unit()}" aria-label="Your distance"><button class="btn" type="submit">Add</button></form></div>`}
+  $('v-caddy').innerHTML=`<div class="card"><h2>Bag</h2><ul class="clist">${rows}</ul><div class="sep"></div><form class="cadd" id="c-add" autocomplete="off"><input id="ca-n" type="text" list="ca-l" placeholder="Add a club" aria-label="Club name"><datalist id="ca-l">${sugg.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><input id="ca-d" type="number" inputmode="numeric" min="5" max="400" placeholder="${unit()}" aria-label="Your distance"><button class="btn" type="submit">Add</button></form></div>`}
 
 /* ----- range ----- */
 function renderRange(){const id='rg-'+today(),ss=S.range[id],shots=ss?ss.shots:[];const k=ui.rgClub||'7i';
@@ -922,7 +922,7 @@ document.addEventListener('click',async ev=>{
   case'cDelArm':ui.cDel=b.dataset.k;render();return;
   case'cDel':{const k=b.dataset.k;if(k==='P')return;S.settings.bag=CLUBS.filter(x=>x!==k);ui.cEdit=null;ui.cDel=null;put('settings',S.settings);toast(CLUBN[k]+' removed');render();return}
   case'cClear':{const k=b.dataset.k;if(S.settings.man)delete S.settings.man[k];put('settings',S.settings);render();return}
-  case'rgClub':ui.rgClub=b.dataset.k;ui.rgDel=null;ui.rgFocus=true;render();return;
+  case'rgClub':ui.rgClub=b.dataset.k;ui.rgDel=null;render();return;
   case'rgDel':{const i=+b.dataset.i,id='rg-'+today(),ss=S.range[id];if(!ss)return;if(ui.rgDel===i){ss.shots.splice(i,1);ui.rgDel=null;put('range',ss)}else ui.rgDel=i;render();return}
   case'voice':ui.voice={n:ui.hole,text:''};ui.pending=null;render();setTimeout(()=>{if(SR&&!ui.voice?.srFail)startRec();else $('vtext')?.focus()},50);return;
   case'vmic':if(ui.voice.on){try{REC&&REC.stop()}catch(e){}ui.voice.on=false;render()}else startRec();return;
@@ -1002,6 +1002,8 @@ document.addEventListener('change',async ev=>{
 });
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
 addEventListener('online',()=>{if(ui.satFail){ui.satFail=false;render()}});
+document.addEventListener('focusout',e=>{if(!e.target.matches||!e.target.matches('input,textarea,select'))return;setTimeout(()=>{if(document.activeElement&&document.activeElement.matches('input,textarea'))return;window.scrollTo(window.scrollX,window.scrollY);document.documentElement.style.transform='translateZ(0)';requestAnimationFrame(()=>document.documentElement.style.transform='')},80)});
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(Math.abs(visualViewport.height-innerHeight)<2&&visualViewport.offsetTop)window.scrollTo(window.scrollX,window.scrollY)});
 let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(document.body.classList.contains('inround'))render()},150)});
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(['play','stats','courses'].includes(v)&&v!==ui.view){ui.view=v;render()}});
 
