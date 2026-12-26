@@ -413,6 +413,7 @@ function placeOvl(){if(!OV||!OV.svg.isConnected)return;const {svg,g,src,T,pin}=O
   const l1=svg.querySelector('#tl1'),l2=svg.querySelector('#tl2');if(l1&&S2&&Tq){l1.setAttribute('x1',S2.sx);l1.setAttribute('y1',S2.sy);l1.setAttribute('x2',Tq.sx);l1.setAttribute('y2',Tq.sy)}if(l2&&Tq&&P){l2.setAttribute('x1',Tq.sx);l2.setAttribute('y1',Tq.sy);l2.setAttribute('x2',P.sx);l2.setAttribute('y2',P.sy);l2.style.display=near?'none':''}
   const p1=$o('ov-p1'),p2=$o('ov-p2');if(T&&S2){p1.textContent=mD(g.d(src,T));pos(p1,{x:(S2.x+Tq.x)/2,y:(S2.y+Tq.y)/2+(near?0:0)})}else pos(p1,null);
   if(T&&!near){p2.textContent=mD(g.d(T,pin));pos(p2,{x:(Tq.x+P.x)/2,y:(Tq.y+P.y)/2})}else pos(p2,null)}
+const SATON=h=>!!(ui.sat&&!ui.satFail&&canSat()&&h&&h.geo);
 function fitStage(svg,a,b){const r=svg.getBoundingClientRect();if(!r.width||!r.height)return;if(ui.zoom){fitAspect(svg);return}const W=r.width,H=r.height,A=scrP(svg,a),B=scrP(svg,b);
   const pf=Math.max(.2,165/H),tf=1-Math.max(.08,48/H),u=Math.max(Math.abs(A.sy-B.sy),20)/((tf-pf)*H),mx=(A.sx+B.sx)/2;const vb=[mx-.4*W*u,Math.min(A.sy,B.sy)-pf*H*u,W*u,H*u];svg.setAttribute('viewBox',vb.map(v=>v.toFixed(2)).join(' '));svg.dataset.full=vb.join(',')}
 function clubConf(){const m={};for(const r of Object.values(S.rounds)){const c=S.courses[r.courseId];if(!c)continue;for(const [hn,hd] of Object.entries(r.holes||{})){const h=c.holes[+hn-1];if(!h)continue;(hd.shots||[]).forEach((sh,i)=>{if(!sh.club||sh.club==='P')return;const o=m[sh.club]=m[sh.club]||{n:0,ok:0};o.n++;if(['Fairway','Green','Fringe','Holed'].includes(sh.lie))o.ok++})}}return m}
@@ -616,11 +617,11 @@ function renderPlay(){
   const hopts=PLs.map(k=>`<option value="${k}"${k===n?' selected':''}>Hole ${k}</option>`).join('');
   const toG=live?(FC?FC.c:toPinNow):(hd.len>0?hd.len:h.len);
   el.innerHTML=`<div class="rtop"><button class="back" data-act="closeRound" aria-label="All rounds">‹</button><h2>${esc(c.name)}</h2><input type="number" id="r-hcp" step="1" min="-10" max="54" value="${r.hcp??''}" placeholder="Hcp" aria-label="Playing handicap"></div>
-  <div class="stage" id="pmap">${mapSVG(c,n,{tee,lines,dots,pending:ui.pending,extra,ylines:true,clean:live,tl:T?{a:src,t:T,p:pin}:null,sat:ui.sat&&canSat()&&!!h.geo,zoomvb:ui.zoom&&ui.zoom.vb,fullw:ui.zoom&&ui.zoom.full&&ui.zoom.full[2]})}
+  <div class="stage" id="pmap">${mapSVG(c,n,{tee,lines,dots,pending:ui.pending,extra,ylines:true,clean:live,tl:T?{a:src,t:T,p:pin}:null,sat:SATON(h),zoomvb:ui.zoom&&ui.zoom.vb,fullw:ui.zoom&&ui.zoom.full&&ui.zoom.full[2]})}
   <div class="ovl"><div class="mk src" id="ov-src" hidden></div><div class="mk flag" id="ov-flag" hidden>${FLAG}</div><div class="pill p2" id="ov-p2" hidden></div><div class="pill" id="ov-p1" hidden></div><div class="tgt" id="ov-tgt" hidden role="slider" aria-label="Target">${TGT}</div></div>
   <div class="hcard"><label class="hs" aria-label="Choose hole">${n}${CHEV}<select class="hsel">${hopts}</select></label><div class="k"><span>To Green</span><b>${mD(toG)}</b></div><div class="k"><span>Par</span><b>${h.par}${so?`<small>(${h.par+so})</small>`:''}</b></div><div class="k"><span>Index</span><b>${h.si??'–'}</b></div></div>
-  <div class="rside">${FC?`<div class="fcb"><div>${mD(FC.b)}</div><div class="c">${mD(FC.c)}</div><div>${mD(FC.f)}</div></div>`:''}${HZ.length?`<div class="hzc">${HZ.map(z=>`<div><span>${esc(z.l)}</span><b>${mD(z.d)}</b></div>`).join('')}</div>`:''}<div class="zbtns">${canSat()&&h.geo?`<button class="sat" data-act="sat" aria-pressed="${!!ui.sat}" aria-label="${ui.sat?'Show drawn map':'Show satellite'}">${ui.sat?'Map':'Sat'}</button>`:''}${canGPS()?`<button class="gps" data-act="gps" aria-pressed="${GPS.on}" aria-label="${GPS.on?'Turn off live GPS':'Turn on live GPS'}">⌖</button>`:''}<button data-act="zin" aria-label="Zoom in">+</button><button data-act="zout" aria-label="Zoom out">−</button>${ui.zoom?`<button data-act="zfit" aria-label="Show whole hole">⤢</button>`:''}</div></div>
-  ${cp}${gmsg?`<div class="gpsmsg">${esc(gmsg)}</div>`:''}${ui.sat&&canSat()&&h.geo?'<span class="satcr">Imagery © Esri, Maxar, Earthstar Geographics</span>':''}${live2&&!ui.pending?`<button class="herebtn" data-act="here">Ball here</button>`:''}</div>
+  <div class="rside">${FC?`<div class="fcb"><div>${mD(FC.b)}</div><div class="c">${mD(FC.c)}</div><div>${mD(FC.f)}</div></div>`:''}${HZ.length?`<div class="hzc">${HZ.map(z=>`<div><span>${esc(z.l)}</span><b>${mD(z.d)}</b></div>`).join('')}</div>`:''}<div class="zbtns">${canSat()&&h.geo?`<button class="sat" data-act="sat" aria-pressed="${SATON(h)}" aria-label="${SATON(h)?'Show drawn map':'Show satellite'}">${SATON(h)?'Map':'Sat'}</button>`:''}${canGPS()?`<button class="gps" data-act="gps" aria-pressed="${GPS.on}" aria-label="${GPS.on?'Turn off live GPS':'Turn on live GPS'}">⌖</button>`:''}<button data-act="zin" aria-label="Zoom in">+</button><button data-act="zout" aria-label="Zoom out">−</button>${ui.zoom?`<button data-act="zfit" aria-label="Show whole hole">⤢</button>`:''}</div></div>
+  ${cp}${gmsg?`<div class="gpsmsg">${esc(gmsg)}</div>`:''}${SATON(h)?'<span class="satcr">Imagery © Esri, Maxar, Earthstar Geographics</span>':''}${live2&&!ui.pending?`<button class="herebtn" data-act="here">Ball here</button>`:''}</div>
   <div class="hnav"><button data-act="hole" data-n="${prv??''}"${prv?'':' disabled'} aria-label="Previous hole">‹</button><label class="hpick">Hole ${n}${CHEV}<select class="hsel" aria-label="Choose hole">${hopts}</select></label><button data-act="hole" data-n="${nx??''}"${nx?'':' disabled'} aria-label="Next hole">›</button></div>
   <div class="rbody">
   <div class="tot"><div><b>${t.n?t.sc:'–'}</b><span>${t.n?'Thru '+t.n:'Score'}</span></div><div><b>${t.n?toPar(t.sc-t.par):'–'}</b><span>${r.hcp!=null&&t.n===played(c,r).length?'Net '+(t.sc-r.hcp):'To par'}</span></div><div><b>${rp?rp.t:'–'}</b><span>${r.hcp==null?'Add hcp':c.holes.some(x=>!x.si)?'Needs index':'Points'}</span></div></div>
@@ -632,6 +633,7 @@ function renderPlay(){
   ${panel}</div></div>`;
   const svg=el.querySelector('#pmap svg');
   fitStage(svg,tee||teeOf(c,n),pin);
+  {const im=[...svg.querySelectorAll('image[href*="arcgisonline"]')];let bad=0,done=false;im.forEach(e=>e.addEventListener('error',()=>{bad++;if(!done&&bad>=Math.max(1,im.length/2)){done=true;ui.satFail=true;render()}}))}
   OV={svg,g,src:src&&src.x!=null?src:null,T,pin,live,showSrc:live&&!live2&&!shots.length&&ui.edit==null};
   new MutationObserver(placeOvl).observe(svg,{attributes:true,attributeFilter:['viewBox']});placeOvl();
   const tg=el.querySelector('#ov-tgt');if(tg&&T){let drag=false;tg.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();drag=true;try{tg.setPointerCapture(e.pointerId)}catch(_){}});
@@ -897,7 +899,7 @@ document.addEventListener('click',async ev=>{
   case'qs':{const h=c.holes[ui.hole-1];const q=ui.qs&&ui.qs.n===ui.hole?ui.qs:(ui.qs={n:ui.hole,s:h.par,p:2,f:null});const f=b.dataset.f;if(f==='f')q.f=q.f===b.dataset.k?null:b.dataset.k;else{q[f]=Math.max(f==='s'?1:0,Math.min(f==='s'?15:6,q[f]+(+b.dataset.k)));if(q.p>q.s)q.p=q.s}render();return}
   case'qsave':{const h=c.holes[ui.hole-1];const q=ui.qs&&ui.qs.n===ui.hole?ui.qs:{s:h.par,p:2,f:null};hd.manual=q.s;hd.mputts=Math.min(q.p,q.s);if(q.f)hd.mfir=q.f;else delete hd.mfir;ui.qs=null;ui.target=null;put('round',r);render();return}
   case'gps':gpsToggle();return;
-  case'sat':ui.sat=!ui.sat;S.settings.sat=ui.sat;put('settings',S.settings);render();return;
+  case'sat':ui.sat=!(ui.sat&&!ui.satFail);ui.satFail=false;render();return;
   case'here':{const me=GPS.pos&&llToCanvas(c,ui.hole,GPS.pos);if(!me)return;const w=walk(c,ui.hole,hd);ui.pending=me;ui.club=guessClub(geo(c,ui.hole).d(w.cur,me),hd.shots.length===0,c.holes[ui.hole-1].par,w.lie);ui.clubSet=false;render();return}
   case'rgClub':ui.rgClub=b.dataset.k;ui.rgDel=null;ui.rgFocus=true;render();return;
   case'rgDel':{const i=+b.dataset.i,id='rg-'+today(),ss=S.range[id];if(!ss)return;if(ui.rgDel===i){ss.shots.splice(i,1);ui.rgDel=null;put('range',ss)}else ui.rgDel=i;render();return}
@@ -972,6 +974,7 @@ document.addEventListener('change',async ev=>{
     put('course',c);toast('Map added. Now tap to place the tee, then the pin.');render()}
 });
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
+addEventListener('online',()=>{if(ui.satFail){ui.satFail=false;render()}});
 let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(document.body.classList.contains('inround'))render()},150)});
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(['play','stats','courses'].includes(v)&&v!==ui.view){ui.view=v;render()}});
 
@@ -981,7 +984,7 @@ function start(data){
   const hv=location.hash.slice(1);if(['play','stats','caddy','range','courses'].includes(hv))ui.view=hv;
   if(!S.rounds[ui.roundId])ui.roundId=null;
   window.claude?.hot?.snapshot?.(()=>({ui:{view:ui.view,roundId:ui.roundId,hole:ui.hole,courseId:ui.courseId,setupHole:ui.setupHole,statCourse:ui.statCourse,statN:ui.statN,patHole:ui.patHole}}));
-  ui.sat=!!S.settings.sat;setStatus();render();connect().then(syncLib);
+  ui.sat=true;setStatus();render();connect().then(syncLib);
 }
 function dedupeCourses(){let ch=false;const by={};for(const c of Object.values(S.courses)){const key=c.lib||(c.demo?'__demo':null);if(!key)continue;(by[key]=by[key]||[]).push(c)}
   for(const list of Object.values(by)){if(list.length<2)continue;const cnt=c=>Object.values(S.rounds).filter(r=>r.courseId===c.id).length;list.sort((a,b)=>cnt(b)-cnt(a)||(a.created||0)-(b.created||0));const keep=list[0];
