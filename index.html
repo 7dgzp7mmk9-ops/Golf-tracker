@@ -830,7 +830,7 @@ function renderStats(){
   const best=ranked[0],worst=ranked[ranked.length-1];
   const nR=new Set(rs.filter(r=>roundTotals(r).n).map(r=>r.id)).size;
   const benchName=(BS.mine?'your playing handicap of '+fmtH(BS.h)+', i.e. a typical ':'')+(+BS.h===0?'scratch golfer':(BS.mine?'':'a ')+fmtH(BS.h)+' handicapper');
-  const headline=ranked.length>=2?`${worst.k} is costing you the most. ${best.k} is your strength.`:'Keep logging shots to reveal your pattern';
+  const headline=ranked.length>=2?`${worst.k==='Three-putts'?'Three-putts are':worst.k==='Staying out of trouble'?'Trouble is':worst.k+' is'} costing you the most. ${best.k==='Three-putts'?'Avoiding three-putts':best.k} is your strength.`:'Keep logging shots to reveal your pattern';
   let h=filters+trendCard(rs)+`<div class="band"><h2>${esc(headline)}</h2><p class="mut" style="margin:8px 0 14px">${nR} round${nR===1?'':'s'} · ${A.holes} holes</p>
   <div class="kpis" style="color:var(--ink)">
   <div class="kpi"><div class="v">${(A.sc/A.holes*18).toFixed(1)}</div><div class="l">Scoring average per 18</div><div class="b">${toPar(+(per18(A.sc-A.par)).toFixed(1))} to par</div></div>
