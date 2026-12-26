@@ -718,12 +718,9 @@ function compareCard(rs){
   <div class="scroll"><table class="cmp"><thead><tr><th>Stat</th><th>This round</th><th>Previous ${prev.length}</th><th>${fmtH(bh)} hcp</th></tr></thead><tbody>${rows.map(([l,k,hi,f,bk])=>{const v=a&&a[k],pv=b&&b[k],bv=bk?B[bk]:null;if(v==null&&pv==null)return'';return`<tr><td>${l}</td><td>${cell(v,null,hi,f)}</td><td>${pv==null?'–':f(pv)+' '+(v==null?'':cell(v,pv,hi,f).replace(/^<b>.*?<\/b> /,''))}</td><td>${bv==null?'–':f(bv)+' '+(v==null?'':cell(v,bv,hi,f).replace(/^<b>.*?<\/b> /,''))}</td></tr>`}).join('')}</tbody></table></div></div>`}
 
 /* ---------- demo ---------- */
+function makeDemoCourse(){const r0=rng(424242);const c=newCourse('Demo course (drawn)',18,true);c.holes.forEach(h=>{h.len=Math.round(h.par===3?gauss(r0,155,20):h.par===4?gauss(r0,345,30):gauss(r0,475,22))});[7,3,15,11,1,9,17,5,13,8,16,2,12,4,10,18,6,14].forEach((v,i)=>c.holes[i].si=v);put('course',c);return c}
 function makeDemo(){
-  const r0=rng(424242);
-  const c=newCourse('Demo course (drawn)',18,true);
-  c.holes.forEach(h=>{h.len=Math.round(h.par===3?gauss(r0,155,20):h.par===4?gauss(r0,345,30):gauss(r0,475,22))});
-  [7,3,15,11,1,9,17,5,13,8,16,2,12,4,10,18,6,14].forEach((v,i)=>c.holes[i].si=v);
-  put('course',c);
+  const c=Object.values(S.courses).find(x=>x.demo)||makeDemoCourse();
   const dates=[];const d=new Date();for(let i=0;i<6;i++){const x=new Date(d);x.setDate(d.getDate()-7*i-((d.getDay()+1)%7));dates.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'))}
   dates.forEach((dt,ri)=>{const r=rng(1000+ri*17),round={id:'r-'+uid8()+ri,courseId:c.id,date:dt,demo:true,hcp:[13,13,14,14,15,15][ri],created:Date.now()+ri,holes:{}};
     c.holes.forEach((h,i)=>{const n=i+1,g=geo(c,n),cv=g.cv,s=g.s,tee=teeOf(c,n),pin=pinOf(c,n);
@@ -870,10 +867,11 @@ function start(data){
   window.claude?.hot?.snapshot?.(()=>({ui:{view:ui.view,roundId:ui.roundId,hole:ui.hole,courseId:ui.courseId,setupHole:ui.setupHole,statCourse:ui.statCourse,statN:ui.statN,patHole:ui.patHole}}));
   ui.sat=!!S.settings.sat;setStatus();render();connect().then(syncLib);
 }
-function dedupeCourses(){let ch=false;const by={};for(const c of Object.values(S.courses)){if(!c.lib)continue;(by[c.lib]=by[c.lib]||[]).push(c)}
+function dedupeCourses(){let ch=false;const by={};for(const c of Object.values(S.courses)){const key=c.lib||(c.demo?'__demo':null);if(!key)continue;(by[key]=by[key]||[]).push(c)}
   for(const list of Object.values(by)){if(list.length<2)continue;const cnt=c=>Object.values(S.rounds).filter(r=>r.courseId===c.id).length;list.sort((a,b)=>cnt(b)-cnt(a)||(a.created||0)-(b.created||0));const keep=list[0];
     for(const x of list.slice(1)){for(const r of Object.values(S.rounds))if(r.courseId===x.id){r.courseId=keep.id;put('round',r)}if(ui.courseId===x.id)ui.courseId=keep.id;if(ui.newCourse===x.id)ui.newCourse=keep.id;remove(x.id);ch=true}}return ch}
 async function syncLib(){dedupeCourses();
+if(!S.settings.seeded){if(!Object.keys(S.courses).length&&!Object.keys(S.rounds).length)makeDemoCourse();S.settings.seeded=true;put('settings',S.settings)}
 for(const c of Object.values(S.courses)){const l=c.lib&&LIBRARY.find(x=>x.key===c.lib);if(!l||!l.v||(c.libv||1)>=l.v)continue;try{const d=await (await fetch(l.file)).json();if(d.holes.length===c.holes.length){c.holes.forEach((h,i)=>{const o=d.holes[i];h.par=o.par;h.len=o.len;h.si=o.si;if(o.osmLen)h.osmLen=o.osmLen});c.libv=l.v;put('course',c)}}catch(e){}}
 for(const c of Object.values(S.courses))if(c.demo&&c.holes.some(h=>!h.si)){[7,3,15,11,1,9,17,5,13,8,16,2,12,4,10,18,6,14].slice(0,c.holes.length).forEach((v,i)=>{if(!c.holes[i].si)c.holes[i].si=v});put('course',c)}
 for(const c of Object.values(S.courses)){if(!c.lib||c.libv===2)continue;const l=LIBRARY.find(x=>x.key===c.lib);if(!l)continue;try{const d=await (await fetch(l.file)).json();c.holes.forEach((h,i)=>{const o=d.holes[i];if(!o)return;if(h.si==null)h.si=o.si;if(!c.lenEdited)h.len=o.len});c.libv=2;put('course',c)}catch(e){}}
