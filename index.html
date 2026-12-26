@@ -146,6 +146,8 @@ table.cmp td:first-child{color:var(--mut)}
 .zbtns button[aria-pressed=true]{background:#f5b400}
 .zbtns button.gps[aria-pressed=true]{background:#1e88e5;color:#fff}
 .zbtns button.sat{font-size:13px}.zbtns button.sat[aria-pressed=true]{background:#13201a;color:#fff}.satcr{position:absolute;right:6px;bottom:2px;font-size:9px;color:#fff;opacity:.8;pointer-events:none}
+.vbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--g2);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}.steprow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vbox{background:var(--chip);border-radius:14px;padding:10px;margin:4px 0 12px}.vrow{display:flex;gap:8px}.vrow input{flex:1;font-size:16px;min-height:48px}.vmic{width:48px;height:48px;border-radius:12px;border:0;background:var(--g2);color:#fff;display:grid;place-items:center;cursor:pointer}.vmic.on{background:var(--acc);animation:vp 1s infinite alternate}@keyframes vp{to{opacity:.6}}@media(prefers-reduced-motion:reduce){.vmic.on{animation:none}}.vlist{margin:10px 0 0;padding-left:22px;display:grid;gap:4px;font-weight:600}
 .herebtn{position:absolute;right:10px;bottom:16px;border:0;border-radius:12px;background:#1e88e5;color:#fff;font:700 16px Inter,sans-serif;padding:12px 16px;box-shadow:0 2px 6px #0005;cursor:pointer}
 .qsg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .stp{display:flex;align-items:center;justify-content:space-between;background:var(--chip);border-radius:14px;padding:6px}
@@ -407,6 +409,51 @@ function satSVG(c,n){const h=c.holes[n-1];if(!h.geo)return null;const corners=[[
   for(let x=X0;x<=X1;x++)for(let y=Y0;y<=Y1;y++){const A=cp(ll(x,y)),B=cp(ll(x+1,y)),C=cp(ll(x,y+1));s+=`<image href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}" width="257" height="257" preserveAspectRatio="none" transform="matrix(${((B[0]-A[0])/256).toFixed(5)} ${((B[1]-A[1])/256).toFixed(5)} ${((C[0]-A[0])/256).toFixed(5)} ${((C[1]-A[1])/256).toFixed(5)} ${A[0].toFixed(2)} ${A[1].toFixed(2)})"/>`}
   return s}
 
+/* ---------- voice entry ---------- */
+const NUMW={zero:0,one:1,two:2,to:2,too:2,three:3,four:4,for:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+function wordsToDigits(t){const w=t.split(/\s+/),out=[];let acc=null;const flush=()=>{if(acc!=null){out.push(String(acc));acc=null}};
+  for(let i=0;i<w.length;i++){const x=w[i];if(x==='hundred'&&acc!=null){acc*=100;continue}if(x==='and'&&acc!=null&&acc>=100&&NUMW[w[i+1]]!=null&&w[i+1]!=='to'&&w[i+1]!=='for'&&w[i+1]!=='too'){continue}
+    const v=NUMW[x];const numberish=v!=null&&!((x==='to'||x==='for'||x==='too')&&!(acc!=null||/^(putt|putts|metres?|meters?|m)$/.test(w[i+1]||'')));
+    if(numberish){if(acc==null)acc=v;else if(acc%100===0&&v<100)acc+=v;else if(acc>=20&&acc%10===0&&v<10)acc+=v;else if(acc>=1&&acc<=9&&v>=10&&v<100)acc=acc*100+v;else{flush();acc=v}}else{flush();out.push(x)}}
+  flush();return out.join(' ')}
+const VCLUBS=[[/\bdriver\b/,'D'],[/\b(3|three) ?wood\b/,'3W'],[/\b(5|five) ?wood\b/,'5W'],[/\b(hybrid|rescue|utility)\b/,'H'],[/\b(4|four) ?iron\b/,'4i'],[/\b(5|five) ?iron\b/,'5i'],[/\b(6|six) ?iron\b/,'6i'],[/\b(7|seven) ?iron\b/,'7i'],[/\b(8|eight) ?iron\b/,'8i'],[/\b(9|nine) ?iron\b/,'9i'],[/\b(pitching wedge|pitching|pw|p w)\b/,'PW'],[/\b(gap wedge|gap|gw|approach wedge|a wedge)\b/,'GW'],[/\b(sand wedge|sw|s w)\b/,'SW'],[/\b(lob wedge|lob|lw)\b/,'LW'],[/\bputter\b/,'P']];
+function parseVoice(raw){let t=' '+wordsToDigits(raw.toLowerCase().replace(/\.(\s|$)/g,' , ').replace(/[,;]/g,' , ').replace(/[^a-z0-9.,\s]/g,' ').replace(/\s+/g,' ').trim())+' ';const items=[];let putts=null;
+  const pm=t.match(/\b(\d)\s*(putts?|putted)\b/)||t.match(/\b(one|single)[ -]putt/);if(pm){putts={putts:+pm[1]||1};t=t.replace(pm[0],' ')}
+  const sm=t.match(/\b(scored?|made|took|had)\s+(a\s+)?(\d{1,2})\b(?!\s*(m|metres?|meters?))/);if(sm&&!/\b(driver|wood|iron|wedge|hybrid|putter)\b/.test(t)){return[{score:+sm[3]}]}
+  for(const part of t.split(/\b(?:then|and then|next|after that)\b|,/).map(x=>' '+x.trim()+' ').filter(x=>x.trim())){
+    const it={};for(const [re,k] of VCLUBS)if(re.test(part)){it.club=k;break}
+    const L=/\b(holed|in the hole|chipped in|chip in|in the cup|went in)\b/.test(part)?'Holed':/\b(out of bounds|o b|ob)\b/.test(part)?'OB':/\b(water|penalty|hazard|lost)\b/.test(part)?'Penalty':/\b(bunker|sand|trap)\b/.test(part)&&!/sand wedge/.test(part)?'Bunker':/\b(fringe|apron|collar|edge of the green)\b/.test(part)?'Fringe':/\b(green|on the dance floor)\b/.test(part)?'Green':/\b(trees?|woods|bush|bushes|scrub)\b/.test(part)&&!/\bwood\b/.test(part)?'Trees':/\b(rough left|left rough|left side rough|missed left)\b/.test(part)?'Rough L':/\b(rough right|right rough|right side rough|missed right)\b/.test(part)?'Rough R':/\brough\b/.test(part)?(/\bleft\b/.test(part)?'Rough L':'Rough R'):/\b(fairway|short grass|middle)\b/.test(part)?'Fairway':null;
+    if(L)it.lie=L;
+    const nums=[...part.matchAll(/\b(\d+(?:\.\d+)?)\s*(m|metres?|meters?|yards?|yds?)?\b/g)].filter(m=>!(it.club&&new RegExp('\\b'+m[1]+' ?(iron|wood)\\b').test(part)));
+    if(nums.length){const v=+nums[nums.length-1][1];if(it.lie==='Green'&&v<=60)it.pd=v;else it.d=v}
+    if(it.lie==='Green'){const g=/\bback left\b/.test(part)?'BL':/\bback right\b/.test(part)?'BR':/\bfront left\b|short left\b/.test(part)?'FL':/\bfront right\b|short right\b/.test(part)?'FR':/\b(back|long|past|behind)\b/.test(part)?'B':/\b(front|short)\b/.test(part)?'F':/\bleft\b/.test(part)?'L':/\bright\b/.test(part)?'R':/\b(pin high|close|tap in|stiff)\b/.test(part)?'C':null;if(g)it.gdir=g}
+    if(it.club||it.lie||it.d)items.push(it)}
+  if(putts)items.push(putts);
+  return items}
+function voiceText(items){return items.map(it=>it.score!=null?'Score '+it.score:it.putts!=null?it.putts+' putt'+(it.putts===1?'':'s'):[it.club?CLUBN[it.club]:'Club?',it.d?fmtD(toM(it.d)):'',it.lie?'→ '+it.lie:'',it.pd!=null?(({B:'back',F:'front',L:'left',R:'right',BL:'back left',BR:'back right',FL:'front left',FR:'front right',C:'by the pin'})[it.gdir]||'')+' '+fmtD(toM(it.pd)):''].filter(Boolean).join(' '))}
+function greenSpot(c,n,dir,dm){const cv=canvas(c,n),s=scaleOf(c,n),pin=pinOf(c,n),tee=teeOf(c,n);let bx=(pin.x-tee.x)*cv.w,by=(pin.y-tee.y)*cv.h;const L0=Math.hypot(bx,by)||1;bx/=L0;by/=L0;const rx=-by,ry=bx;
+  const V={B:[bx,by],F:[-bx,-by],R:[rx,ry],L:[-rx,-ry],C:[bx,by]};let v=[0,0];for(const ch of dir.length===2?dir.split(''):[dir])v=[v[0]+V[ch][0],v[1]+V[ch][1]];const vl=Math.hypot(v[0],v[1])||1;
+  return{x:+((pin.x*cv.w+v[0]/vl*dm/(s||1))/cv.w).toFixed(5),y:+((pin.y*cv.h+v[1]/vl*dm/(s||1))/cv.h).toFixed(5)}}
+function applyVoice(c,n,hd,items){const h=c.holes[n-1],g=geo(c,n),pin=pinOf(c,n);let k=0;
+  for(const it of items){if(it.score!=null){hd.manual=it.score;k++;continue}
+    if(it.putts!=null){hd.putts=it.putts;hd.done=true;k++;continue}
+    const w=walk(c,n,hd);const st=w.cur;if(!st||st.x==null)continue;const first=(hd.shots||[]).length===0;let p,lie=it.lie||'Fairway',extra={};
+    if(lie==='Holed')p={x:pin.x,y:pin.y};
+    else if(lie==='Green'){const dm=toM(it.pd!=null?it.pd:5);if(it.gdir){p=greenSpot(c,n,it.gdir,dm);extra={gdir:it.gdir,pd:+dm.toFixed(1)}}else{const toPin=g.d(st,pin)||0;p=toPin>dm?(()=>{const q=guessLandD(c,n,st,toPin-dm,0);return q})():{x:pin.x,y:pin.y};extra={pd:+dm.toFixed(1)}}}
+    else if(it.d){p=guessLandD(c,n,st,toM(it.d),lie==='Rough L'?-15:lie==='Rough R'?15:0)}
+    else{const sv=ui.club;ui.club=it.club||null;p=guessLand(c,n,hd,lie);ui.club=sv;extra.est=1}
+    if(!p)continue;const club=it.club||guessClub(g.d(st,p),first,h.par,w.lie);hd.shots.push({x:p.x,y:p.y,club,lie,...extra});if(lie==='Holed'){hd.done=true;hd.putts=0}k++}
+  return k}
+function guessLandD(c,n,st,d,lat){const pin=pinOf(c,n),g=geo(c,n);const toPin=g.d(st,pin);if(!toPin||!g.s)return null;const ux=(pin.x-st.x)*g.cv.w/(toPin/g.s),uy=(pin.y-st.y)*g.cv.h/(toPin/g.s);const X=st.x*g.cv.w+(ux*d-uy*lat)/g.s,Y=st.y*g.cv.h+(uy*d+ux*lat)/g.s;return{x:+(X/g.cv.w).toFixed(5),y:+(Y/g.cv.h).toFixed(5)}}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let REC=null;
+function voiceBox(){const v=ui.voice;const items=parseVoice(v.text||'');return`<div class="vbox"><div class="vrow"><input id="vtext" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" value="${esc(v.text||'')}" placeholder="Driver 220 fairway, 2 putts" aria-label="Say or type the shots">${SR&&!v.srFail?`<button class="vmic${v.on?' on':''}" data-act="vmic" aria-label="${v.on?'Stop listening':'Speak'}">${MIC}</button>`:''}</div>
+  <div id="vprev">${voicePrev(items)}</div><div class="row" style="margin-top:10px"><button class="btn" data-act="vsave"${items.length?'':' disabled style="opacity:.5"'}>Save</button><button class="btn ghost" data-act="vcancel">Cancel</button></div></div>`}
+function voicePrev(items){return items.length?`<ol class="vlist">${voiceText(items).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
+const MIC='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8.5 21h7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+function startRec(){try{REC=new SR();REC.lang='en-AU';REC.interimResults=true;REC.continuous=false;const base=ui.voice.text?ui.voice.text.replace(/\s*$/,', '):'';
+  REC.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;ui.voice.text=base+t;const el=$('vtext');if(el)el.value=ui.voice.text;const pv=$('vprev');if(pv)pv.innerHTML=voicePrev(parseVoice(ui.voice.text))};
+  REC.onerror=e=>{ui.voice.on=false;if(e.error!=='no-speech'&&e.error!=='aborted'){ui.voice.srFail=true;toast('Use the keyboard mic instead')}render()};REC.onend=()=>{ui.voice.on=false;render()};REC.start();ui.voice.on=true}catch(e){ui.voice.srFail=true;ui.voice.on=false}render()}
+
 /* ---------- map ---------- */
 function mapSVG(c,n,o={}){
   const cv=canvas(c,n),t=o.tee||teeOf(c,n),p=pinOf(c,n);
@@ -502,7 +549,7 @@ function renderPlay(){
   if(!ready)panel=`<p>This hole has no tee and pin yet.</p><button class="btn" data-act="setupThis">Place them in Courses</button>`;
   else if(ui.edit!=null){const sh=shots[ui.edit];panel=`<h3>Editing shot ${ui.edit+1}</h3>${clubChips(sh.club)}<div class="sep"></div>${lieChips(sh.lie,false)}<div class="row" style="margin-top:12px"><button class="btn" data-act="editDone">Done</button><button class="btn warn" data-act="delShot" data-i="${ui.edit}">Delete shot</button></div>`}
   else if(hd.done||hd.manual!=null){panel=`<div class="row"><div><div class="big">${sc}</div><div class="mut">${toPar(sc-h.par)} on a par ${h.par}${pts(c,n,hd,r)!=null?` · <b>${pts(c,n,hd,r)} point${pts(c,n,hd,r)===1?'':'s'}</b>`:''}${hd.manual==null?` · ${hd.putts||0} putt${hd.putts===1?'':'s'}`:hd.mputts!=null?` · ${hd.mputts} putt${hd.mputts===1?'':'s'}`:' · score only'}</div></div><div class="grow"></div><button class="btn ghost" data-act="reopen">Edit hole</button>${nx?`<button class="btn" data-act="hole" data-n="${nx}">Hole ${nx} →</button>`:`<button class="btn" data-act="toStats">See stats</button>`}</div>`}
-  else if(w.lie==='Green'){panel=`<h3>On the green${curToPin?` · ${fmtD(curToPin)} from the pin`:''}</h3><p class="mut">How many putts?</p><div class="chips">${[1,2,3,4,5].map(k=>`<button class="chip" data-act="putts" data-k="${k}" style="min-width:56px;min-height:48px;font-size:18px">${k}</button>`).join('')}</div>`}
+  else if(w.lie==='Green'){panel=(ui.voice&&ui.voice.n===n?voiceBox():'')+`<div class="steprow"><h3 style="margin:0">On the green${curToPin?` · ${fmtD(curToPin)} from the pin`:''}</h3>${ui.voice&&ui.voice.n===n?'':`<button class="vbtn" data-act="voice" aria-label="Voice entry">${MIC}</button>`}</div><p class="mut">How many putts?</p><div class="chips">${[1,2,3,4,5].map(k=>`<button class="chip" data-act="putts" data-k="${k}" style="min-width:56px;min-height:48px;font-size:18px">${k}</button>`).join('')}</div>`}
   else if(ui.green){const G=ui.green,ar=[['BL','↖','Back left'],['B','↑','Back'],['BR','↗','Back right'],['L','←','Left'],['C','⚑','At the pin'],['R','→','Right'],['FL','↙','Front left'],['F','↓','Front'],['FR','↘','Front right']];
     const dists=unit()==='yd'?[1,2,3,4,5,7,10,15,20,25]:[1,2,3,4,5,7,10,15,20,25];
     panel=`<h3>Shot ${shots.length+1} finished on the green</h3>
@@ -511,7 +558,7 @@ function renderPlay(){
     <div class="sep"></div><p class="mut" style="margin:0 0 4px">Club</p>${clubChips(ui.club)}
     <div class="row" style="margin-top:12px"><button class="btn" data-act="gsave"${G.dir&&(G.d!=null||G.dir==='C')?'':' disabled style="opacity:.5"'}>Save shot on the green</button><button class="btn ghost" data-act="gcancel">Cancel</button></div>`}
   else{
-    panel=`<p class="step">Shot ${shots.length+1} from the ${w.lie==='Tee'?'tee':w.lie.replace(/ [LR]$/,'').toLowerCase()}</p>`+caddieHTML(c,n,r,hd,(()=>{if(T)return g.d(src,T);const F=greenFCB(c,n,src);return F&&F.c!=null&&toPinNow!=null?(live2?F.c:F.c*toPinNow/F.pin):toPinNow})(),w.lie)+
+    panel=(ui.voice&&ui.voice.n===n?voiceBox():`<div class="steprow"><p class="step">Shot ${shots.length+1} from the ${w.lie==='Tee'?'tee':w.lie.replace(/ [LR]$/,'').toLowerCase()}</p><button class="vbtn" data-act="voice" aria-label="Voice entry">${MIC}</button></div>`)+caddieHTML(c,n,r,hd,(()=>{if(T)return g.d(src,T);const F=greenFCB(c,n,src);return F&&F.c!=null&&toPinNow!=null?(live2?F.c:F.c*toPinNow/F.pin):toPinNow})(),w.lie)+
     
     `<div class="drow"><label for="shotd">Shot distance</label><div class="dctl"><button class="chip" data-act="nudge" data-k="-5">−5</button><button class="chip" data-act="nudge" data-k="-1">−1</button><input type="number" id="shotd" inputmode="decimal" min="1" max="400" value="${pd!=null?fromM(pd):''}" placeholder="${unit()}"><button class="chip" data-act="nudge" data-k="1">+1</button><button class="chip" data-act="nudge" data-k="5">+5</button></div></div>`+
     `<div class="lbl">Club</div>`+clubChips(ui.club)+`<div class="lbl">Where it finished</div>`+lieChips(null,false)+
@@ -758,7 +805,7 @@ document.addEventListener('click',async ev=>{
   case'closeRound':ui.roundId=null;ui.pending=null;ui.edit=null;render();return;
   case'armDel':ui.delArm=b.dataset.id||null;render();return;
   case'delRound':remove(b.dataset.id);ui.delArm=null;render();return;
-  case'hole':ui.hole=+b.dataset.n;ui.target=null;ui.aim=false;ui.qs=null;ui.green=null;ui.zoom=null;ui.pending=null;ui.edit=null;ui.club=null;render();return;
+  case'hole':ui.hole=+b.dataset.n;ui.voice=null;ui.target=null;ui.aim=false;ui.qs=null;ui.green=null;ui.zoom=null;ui.pending=null;ui.edit=null;ui.club=null;render();return;
   case'club':ui.clubSet=true;if(ui.edit!=null){hd.shots[ui.edit].club=b.dataset.k;put('round',r)}else ui.club=b.dataset.k;render();return;
   case'lie':{if(ui.edit!=null){hd.shots[ui.edit].lie=b.dataset.k;put('round',r);render();return}
     const L=b.dataset.k;const pin=pinOf(c,ui.hole);
@@ -793,6 +840,10 @@ document.addEventListener('click',async ev=>{
   case'here':{const me=GPS.pos&&llToCanvas(c,ui.hole,GPS.pos);if(!me)return;const w=walk(c,ui.hole,hd);ui.pending=me;ui.club=guessClub(geo(c,ui.hole).d(w.cur,me),hd.shots.length===0,c.holes[ui.hole-1].par,w.lie);ui.clubSet=false;render();return}
   case'rgClub':ui.rgClub=b.dataset.k;ui.rgDel=null;ui.rgFocus=true;render();return;
   case'rgDel':{const i=+b.dataset.i,id='rg-'+today(),ss=S.range[id];if(!ss)return;if(ui.rgDel===i){ss.shots.splice(i,1);ui.rgDel=null;put('range',ss)}else ui.rgDel=i;render();return}
+  case'voice':ui.voice={n:ui.hole,text:''};ui.pending=null;render();setTimeout(()=>{if(SR&&!ui.voice?.srFail)startRec();else $('vtext')?.focus()},50);return;
+  case'vmic':if(ui.voice.on){try{REC&&REC.stop()}catch(e){}ui.voice.on=false;render()}else startRec();return;
+  case'vcancel':try{REC&&REC.abort()}catch(e){}ui.voice=null;render();return;
+  case'vsave':{try{REC&&REC.abort()}catch(e){}const items=parseVoice(ui.voice.text||'');const k=applyVoice(c,ui.hole,hd,items);ui.voice=null;ui.target=null;put('round',r);render();if(!k)toast('Nothing to save');return}
   case'lenReset':{delete hd.len;put('round',r);render();return}
   case'manual':{const v=parseInt($('manual').value,10);if(!(v>0)){toast('Type a score first');return}hd.manual=v;put('round',r);render();return}
   case'toStats':setView('stats');return;
@@ -816,8 +867,10 @@ document.addEventListener('click',async ev=>{
   }
 });
 /* tap a filled box: clear it so typing replaces the value; put it back if nothing typed */
-const clearable=t=>t&&t.tagName==='INPUT'&&/^(number|text|search|tel)$/.test(t.type)&&!t.readOnly&&!t.disabled;
+const clearable=t=>t&&t.tagName==='INPUT'&&t.id!=='vtext'&&/^(number|text|search|tel)$/.test(t.type)&&!t.readOnly&&!t.disabled;
 document.addEventListener('submit',ev=>{if(ev.target.id!=='rg-form')return;ev.preventDefault();const v=parseFloat($('rg-d').value);if(!(v>0)||v>450)return;const id='rg-'+today();const ss=S.range[id]||{id,date:today(),shots:[]};ss.shots.push({club:ui.rgClub||'7i',d:+toM(v).toFixed(1),t:Date.now()});ui.rgDel=null;ui.rgFocus=true;put('range',ss);render()});
+document.addEventListener('input',ev=>{if(ev.target.id==='vtext'&&ui.voice){ui.voice.text=ev.target.value;const items=parseVoice(ui.voice.text);$('vprev').innerHTML=voicePrev(items);const sb=document.querySelector('[data-act=vsave]');if(sb){sb.disabled=!items.length;sb.style.opacity=items.length?'':'.5'}}});
+document.addEventListener('keydown',ev=>{if(ev.target.id==='vtext'&&ev.key==='Enter'){ev.preventDefault();ev.target.blur()}});
 document.addEventListener('toggle',ev=>{if(ev.target.dataset&&ev.target.dataset.cad)ui.cadOpen=ev.target.open},true);
 document.addEventListener('focusin',ev=>{const t=ev.target;if(!clearable(t)||t.value===''||t.dataset.prev!=null)return;t.dataset.prev=t.value;t.dataset.ph=t.placeholder||'';t.placeholder=t.value;t.value=''});
 document.addEventListener('focusout',ev=>{const t=ev.target;if(!clearable(t)||t.dataset.prev==null)return;if(t.value==='')t.value=t.dataset.prev;t.placeholder=t.dataset.ph;delete t.dataset.prev;delete t.dataset.ph});
