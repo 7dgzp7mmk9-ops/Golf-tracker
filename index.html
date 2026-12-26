@@ -204,6 +204,7 @@ header{box-shadow:0 1px 0 rgba(0,0,0,.08)}
 .shots li{background:#f3f7f2}
 .lenrow input,select,input[type=text],input[type=number],input[type=date],textarea{background:#fff}
 .rtop input{background:rgba(255,255,255,.14)!important;color:#fff!important}
+input[type=date]{display:flex;align-items:center}input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;line-height:1.2}
 .nfnote{margin:-6px 0 0;font-size:13px}.hcu{display:flex;align-items:baseline;gap:10px;margin:14px 0 6px}.hcu b{font:700 30px 'Barlow Semi Condensed',sans-serif}.hcu span{color:var(--mut);font-size:14px}.plist{list-style:none;padding:0;margin:8px 0}.plist li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 .cbd{margin:4px 0 12px;font-size:14px}.cbd>div{display:grid;grid-template-columns:1fr auto 38px;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.cbd>div span:first-child{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cbd b{text-align:right}.cbd .cbt{border-bottom:0;font-weight:700}.cbd .cbt b{grid-column:3}.cmiss{font-style:normal;color:#b3261e;font-size:12px;font-weight:600}.cbd .cbt span{color:var(--ink)!important}
 .sheet{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:58;max-height:52vh;overflow:auto;overscroll-behavior:contain;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -8px 28px rgba(19,32,26,.22);padding:8px 14px 16px;max-width:640px;margin:0 auto;animation:shup .18s ease-out}
@@ -486,17 +487,20 @@ function scoreList(){const L=[];for(const r of Object.values(S.rounds)){if(!S.co
 function unofficialHcp(){const {ds,held}=scoreList();if(ds.length<3)return{n:ds.length,held};const [k,adj]=WHS[ds.length];const low=ds.map(x=>x.d).sort((a,b)=>a-b).slice(0,k);return{n:ds.length,held,v:Math.min(54,Math.round((low.reduce((a,b)=>a+b,0)/k+adj)*10)/10)}}
 const officialH=()=>{const v=S.settings.ga;return v==null||v===''||isNaN(+v)?null:+v};
 function hcpNow(){const o=officialH();if(o!=null)return{v:o,off:true};const u=unofficialHcp();return u.v!=null?{v:u.v,off:false}:null}
-function nfVals(cc){const nf=ui.nf||(ui.nf={});const big=cc&&cc.holes.length>=18;const hv=big?(ui.newHoles||'all1'):'all1';const nine=hv==='front'||hv==='back'?hv:null;const sc=scopeOf(cc,nine),tees=teeList(cc);
+function twinHoles(base){const rk=base.holes.map((h,i)=>({i,si:h.si||i+1})).sort((a,b)=>a.si-b.si||a.i-b.i);const R={};rk.forEach((o,j)=>R[o.i]=j+1);const cl=o=>JSON.parse(JSON.stringify(o));return[...base.holes.map((h,i)=>Object.assign(cl(h),{si:2*R[i]-1})),...base.holes.map((h,i)=>Object.assign(cl(h),{si:2*R[i]}))]}
+function twinOf(base,create){const id=base.id+'-x2';let t=S.courses[id];const holes=twinHoles(base);if(!t){if(!create)return null;t={id,twin:base.id,name:base.name,holes,created:Date.now()};put('course',t);return t}if(JSON.stringify(t.holes)!==JSON.stringify(holes)||t.name!==base.name){t.holes=holes;t.name=base.name;put('course',t)}return t}
+const baseOf=c=>c&&c.twin&&S.courses[c.twin]?S.courses[c.twin]:c;
+function nfVals(cc){const nf=ui.nf||(ui.nf={});const big=cc&&cc.holes.length>=18;let hv=ui.newHoles||'all1';if(big&&(hv==='x2'))hv='all1';if(!big&&hv!=='x2')hv='all1';const nine=hv==='front'||hv==='back'?hv:null;const x2=hv==='x2';const sc=x2?'18':scopeOf(cc,nine),tees=teeList(cc);
   const tee=nf.tee&&tees.includes(nf.tee)?nf.tee:((S.settings.lastTee||{})[cc.id]&&tees.includes(S.settings.lastTee[cc.id]))?S.settings.lastTee[cc.id]:(TEES[cc.lib]&&TEES[cc.lib].len)||tees[0];const g=nf.g||S.settings.gender||'M';
   const rt=rateGet(cc,tee,g,sc),r18=sc!=='18'?rateGet(cc,tee,g,'18'):null;const cr=nf.cr!=null?nf.cr:rt?String(rt.cr):'',sl=nf.sl!=null?nf.sl:rt?String(rt.sl):'';const off=officialH(),un=unofficialHcp();const ga=nf.ga!=null?nf.ga:off!=null?String(off):'';
-  const H=ga!==''?ga:un.v!=null?un.v:null;const par=parOf(cc,nine);const auto=dailyHcp(H,cr,sl,par,sc!=='18',g);const hcp=nf.hcpT?nf.hcp:auto!=null?String(auto):(nf.hcp!=null?nf.hcp:'');
-  return{big,hv,nine,sc,tees,tee,g,cr,sl,ga,un,par,auto,hcp,r18}}
+  const H=ga!==''?ga:un.v!=null?un.v:null;const par=parOf(cc,nine)*(x2?2:1);const auto=dailyHcp(H,cr,sl,par,sc!=='18',g);const hcp=nf.hcpT?nf.hcp:auto!=null?String(auto):(nf.hcp!=null?nf.hcp:'');
+  return{big,x2,hv,nine,sc,tees,tee,g,cr,sl,ga,un,par,auto,hcp,r18}}
 function startHcpFields(cc){if(!cc)return'';const v=nfVals(cc),T=TEES[cc.lib];
-  return(v.big?`<label>Holes<select id="nr-holes">${[['all1','18 holes'],['all10','18, start on 10th'],['front','Front 9'],['back','Back 9']].map(([k,l])=>`<option value="${k}"${k===v.hv?' selected':''}>${l}</option>`).join('')}</select></label>`:'')+
+  return`<label>Holes<select id="nr-holes">${(v.big?[['all1','18 holes'],['all10','18, start on 10th'],['front','Front 9'],['back','Back 9']]:[['all1','9 holes'],['x2','18 holes']]).map(([k,l])=>`<option value="${k}"${k===v.hv?' selected':''}>${l}</option>`).join('')}</select></label>`+
   `<label>Tee<select id="nr-tee">${v.tees.map(t=>`<option${t===v.tee?' selected':''}>${esc(t)}</option>`).join('')}</select></label><label>Rated for<select id="nr-g"><option value="M"${v.g==='M'?' selected':''}>Men</option><option value="F"${v.g==='F'?' selected':''}>Women</option></select></label>`+
   (T&&T.len&&v.tee!==T.len?`<p class="mut wide nfnote">Hole lengths are from the ${esc(T.len)} tees</p>`:'')+
   `<label>Handicap<input type="number" id="nr-ga" inputmode="decimal" step="0.1" min="-10" max="54" value="${esc(v.ga)}" placeholder="${v.un.v!=null?v.un.v.toFixed(1)+' unofficial':'GA handicap'}"></label>`+
-  `<label>Playing handicap${v.nine||cc.holes.length<18?' (9)':''}<input type="number" id="nr-hcp" inputmode="numeric" step="1" min="-10" max="54" value="${esc(v.hcp)}" placeholder="–"></label>`+
+  `<label>Playing handicap${v.sc!=='18'?' (9)':''}<input type="number" id="nr-hcp" inputmode="numeric" step="1" min="-10" max="54" value="${esc(v.hcp)}" placeholder="–"></label>`+
   `<label>Scratch${v.sc!=='18'?' (9)':''}<input type="number" id="nr-cr" inputmode="decimal" step="0.1" min="20" max="80" value="${esc(v.cr)}" placeholder="${v.r18?'≈'+(v.r18.cr/2).toFixed(1):'–'}"></label>`+
   `<label>Slope${v.sc!=='18'?' (9)':''}<input type="number" id="nr-sl" inputmode="numeric" step="1" min="55" max="155" value="${esc(v.sl)}" placeholder="${v.r18?'≈'+v.r18.sl:'–'}"></label>`}
 function nfRecalc(){const cc=S.courses[ui.newCourse]||Object.values(S.courses)[0];if(!cc||ui.nf.hcpT)return;const v=nfVals(cc),e=$('nr-hcp');if(e&&document.activeElement!==e)e.value=v.auto!=null?v.auto:''}
@@ -645,7 +649,7 @@ function _render(){if(!ui.pending)ui.plie=null;
   ({play:renderPlay,stats:renderStats,caddy:renderCaddy,range:renderRange,courses:renderCourses})[ui.view]();
 }
 const sortedRounds=()=>Object.values(S.rounds).filter(r=>S.courses[r.courseId]).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
-const courseList=()=>Object.values(S.courses).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+const courseList=()=>Object.values(S.courses).filter(c=>!c.twin).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
 
 /* ----- play ----- */
 function renderPlay(){
@@ -653,7 +657,7 @@ function renderPlay(){
   if(!courseList().length){el.innerHTML=`<div class="card empty"><h2>Map every shot, find every leak</h2><div class="row" style="justify-content:center">${LIBRARY.filter(l=>!Object.values(S.courses).some(x=>x.lib===l.key)).map(l=>`<button class="btn" data-act="addLib" data-k="${l.key}">Add ${esc(l.name)}</button>`).join('')}<button class="btn ghost" data-act="demo">Explore with demo rounds</button></div></div>`;return}
   if(!r){
     if(!ui.dateSet||Date.now()-ui.dateSet>6*3600e3){ui.newDate=today();ui.dateSet=0}
-    const cs=courseList();if(!S.courses[ui.newCourse])ui.newCourse=cs[0].id;
+    const cs=courseList();if(!S.courses[ui.newCourse]||S.courses[ui.newCourse].twin)ui.newCourse=cs[0].id;
     const rs=sortedRounds();
     el.innerHTML=`<div class="grid2" style="margin-top:0"><div class="card"><h2>Start a round</h2><div class="form"><label class="wide">Course<select id="nr-course">${cs.map(c=>`<option value="${esc(c.id)}"${c.id===ui.newCourse?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>Date<input type="date" id="nr-date" value="${esc(ui.newDate)}"></label>${startHcpFields(S.courses[ui.newCourse]||cs[0])}<button class="btn wide" data-act="startRound">Tee off</button></div></div>
     <div class="card"><h2>Your rounds</h2>${rs.length?`<ul class="rlist">${rs.slice(0,12).map(x=>{const t=roundTotals(x),rp=roundPts(x);return`<li><button class="ritem" data-act="openRound" data-id="${esc(x.id)}"><span class="rn"><b>${esc(S.courses[x.courseId].name)}</b><span>${fmtDate(x.date)}${x.demo?' · demo':''}${t.n<S.courses[x.courseId].holes.length?' · '+t.n+' of '+S.courses[x.courseId].holes.length+' holes':''}</span></span><span class="rs"><b>${t.n?t.sc:'–'}</b><span>${t.n?toPar(t.sc-t.par):''}${rp?' · '+rp.t+' pts':''}</span></span></button>${ui.delArm===x.id?`<button class="btn warn sm" data-act="delRound" data-id="${esc(x.id)}">Delete</button>`:`<button class="btn ghost sm" data-act="armDel" data-id="${esc(x.id)}" aria-label="Delete round">✕</button>`}</li>`}).join('')}</ul>`:'<p class="mut">No rounds yet.</p>'}</div></div>`;
@@ -846,7 +850,7 @@ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const pct=(a,b)=>b?Math.round(a/b*100):null;
 function renderStats(){
   const el=$('v-stats'),cs=courseList();
-  let rs=sortedRounds();if(ui.statCourse!=='all')rs=rs.filter(r=>r.courseId===ui.statCourse);if(ui.statN!=='all')rs=rs.slice(0,+ui.statN);
+  let rs=sortedRounds();if(ui.statCourse!=='all')rs=rs.filter(r=>r.courseId===ui.statCourse||S.courses[r.courseId].twin===ui.statCourse);if(ui.statN!=='all')rs=rs.slice(0,+ui.statN);
   const filters=`<div class="filters"><label>Course<select id="st-course"><option value="all">All courses</option>${cs.map(c=>`<option value="${esc(c.id)}"${c.id===ui.statCourse?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>Rounds<select id="st-n">${['5','10','20','all'].map(k=>`<option value="${k}"${ui.statN===k?' selected':''}>${k==='all'?'All':'Last '+k}</option>`).join('')}</select></label><label>Benchmark<select id="st-hcp">${(()=>{const m=myHcp();return`<option value="mine"${hset()==='mine'?' selected':''}>My handicap${m!=null?' ('+fmtH(m)+')':''}</option>`})()}${FIXED_BENCH.map(k=>`<option value="${k}"${hset()!=='mine'&&+hset()===k?' selected':''}>${k===0?'Scratch':k+' handicap'}</option>`).join('')}</select></label></div>`;
   const A=compute(rs);
   if(!A.holes){el.innerHTML=filters+`<div class="card empty"><h2>No finished holes yet</h2><p class="mut">No rounds yet.</p><div class="row" style="justify-content:center"><button class="btn" data-act="go" data-v="play">Go to Play</button><button class="btn ghost" data-act="demo">Add demo rounds</button></div></div>`;return}
@@ -961,13 +965,13 @@ document.addEventListener('click',async ev=>{
   case'demo':makeDemo();render();return;
   case'addLib':{const l=LIBRARY.find(x=>x.key===b.dataset.k);toast('Loading '+l.name+'…');try{const d=await (await fetch(l.file)).json();const x={id:'c-'+uid8(),lib:l.key,libv:2,name:l.name,source:d.source,holes:d.holes.map(({ref,...h})=>h),created:Date.now()};put('course',x);ui.courseId=x.id;ui.setupHole=1;toast(l.name+' added');setView('courses')}catch(e){toast('Could not load '+l.name)}return}
   case'rmDemo':for(const x of Object.values(S.rounds))if(x.demo)remove(x.id);for(const x of Object.values(S.courses))if(x.demo)remove(x.id);if(!S.rounds[ui.roundId])ui.roundId=null;toast('Demo data removed');render();return;
-  case'startRound':{const cid=$('nr-course').value,cc0=S.courses[cid],dt=$('nr-date').value||today(),hv=$('nr-hcp').value.trim(),hc=hv===''?null:Math.round(parseFloat(hv));const x={id:'r-'+uid8(),courseId:cid,date:dt,hcp:isNaN(hc)?null:hc,holes:{},created:Date.now()};const hs=$('nr-holes')?.value||'all1';if(hs==='front'||hs==='back')x.nine=hs;if(hs==='all10')x.start=10;
+  case'startRound':{const cid=$('nr-course').value,cc0=S.courses[cid],dt=$('nr-date').value||today(),hv=$('nr-hcp').value.trim(),hc=hv===''?null:Math.round(parseFloat(hv));const x={id:'r-'+uid8(),courseId:cid,date:dt,hcp:isNaN(hc)?null:hc,holes:{},created:Date.now()};const hs=$('nr-holes')?.value||'all1';if(hs==='front'||hs==='back')x.nine=hs;if(hs==='all10')x.start=10;if(hs==='x2'&&cc0&&cc0.holes.length<18){x.courseId=twinOf(cc0,true).id}
     {const gv=parseFloat($('nr-ga')?.value),cr=parseFloat($('nr-cr')?.value),sl=parseFloat($('nr-sl')?.value),tee=$('nr-tee')?.value,g=$('nr-g')?.value||'M';
      if(!isNaN(gv)){x.ga=Math.round(gv*10)/10;S.settings.ga=x.ga}else{const u=unofficialHcp();if(u.v!=null)x.uga=u.v}
      if(tee){x.tee=tee;(S.settings.lastTee=S.settings.lastTee||{})[cid]=tee}x.g=g;S.settings.gender=g;
-     if(cr>0&&sl>=55&&sl<=155&&cc0){x.cr=cr;x.sl=sl;const sc=scopeOf(cc0,x.nine),rt=rateGet(cc0,tee,g,sc);if(!rt||rt.cr!==cr||rt.sl!==sl)(S.settings.rate=S.settings.rate||{})[cid+'|'+tee+'|'+g+'|'+sc]={cr,sl}}
+     if(cr>0&&sl>=55&&sl<=155&&cc0){x.cr=cr;x.sl=sl;const sc=hs==='x2'?'18':scopeOf(cc0,x.nine),rt=rateGet(cc0,tee,g,sc);if(!rt||rt.cr!==cr||rt.sl!==sl)(S.settings.rate=S.settings.rate||{})[cid+'|'+tee+'|'+g+'|'+sc]={cr,sl}}
      put('settings',S.settings);ui.nf={}}
-    if(x.hcp!=null&&S.settings.lastHcp!==hcp18(x)&&S.courses[cid]){S.settings.lastHcp=hcp18(x);put('settings',S.settings)}put('round',x);ui.roundId=x.id;ui.hole=played(S.courses[cid],x)[0];ui.pending=null;ui.edit=null;render();return}
+    if(x.hcp!=null&&S.settings.lastHcp!==hcp18(x)&&S.courses[x.courseId]){S.settings.lastHcp=hcp18(x);put('settings',S.settings)}put('round',x);ui.roundId=x.id;ui.hole=played(S.courses[x.courseId],x)[0];ui.pending=null;ui.edit=null;render();return}
   case'openRound':ui.roundId=b.dataset.id;const rr=S.rounds[ui.roundId];const cc=S.courses[rr.courseId];{const pl=played(cc,rr);ui.hole=pl.find(k=>holeScore(rr.holes[k])==null)||pl[0]}ui.pending=null;ui.edit=null;setView('play');return;
   case'closeRound':ui.roundId=null;ui.pending=null;ui.edit=null;render();return;
   case'armDel':ui.delArm=b.dataset.id||null;render();return;
@@ -1120,7 +1124,7 @@ if(!S.settings.seeded){if(!Object.keys(S.courses).length&&!Object.keys(S.rounds)
 for(const c of Object.values(S.courses)){const l=c.lib&&LIBRARY.find(x=>x.key===c.lib);if(!l||!l.v||(c.libv||1)>=l.v)continue;try{const d=await (await fetch(l.file)).json();if(d.holes.length===c.holes.length){c.holes.forEach((h,i)=>{const o=d.holes[i];h.par=o.par;h.len=o.len;h.si=o.si;if(o.osmLen)h.osmLen=o.osmLen;const used=Object.values(S.rounds).some(r=>r.courseId===c.id&&r.holes?.[i+1]?.shots?.length);if(!used&&o.draw&&JSON.stringify(o.draw)!==JSON.stringify(h.draw)){for(const k of['draw','tee','pin','mpp','geo','fb','hz'])if(o[k]!=null)h[k]=o[k];else delete h[k]}});c.libv=l.v;put('course',c)}}catch(e){}}
 for(const c of Object.values(S.courses))if(c.demo&&c.holes.some(h=>!h.si)){[7,3,15,11,1,9,17,5,13,8,16,2,12,4,10,18,6,14].slice(0,c.holes.length).forEach((v,i)=>{if(!c.holes[i].si)c.holes[i].si=v});put('course',c)}
 for(const c of Object.values(S.courses)){if(!c.lib||(c.libv||1)>=2)continue;const l=LIBRARY.find(x=>x.key===c.lib);if(!l)continue;try{const d=await (await fetch(l.file)).json();c.holes.forEach((h,i)=>{const o=d.holes[i];if(!o)return;if(h.si==null)h.si=o.si;if(!c.lenEdited)h.len=o.len});c.libv=2;put('course',c)}catch(e){}}
-for(const c of Object.values(S.courses)){if(!c.lib||c.holes.every(h=>h.geo))continue;const l=LIBRARY.find(x=>x.key===c.lib);if(!l)continue;try{const d=await (await fetch(l.file)).json();let k=0;c.holes.forEach((h,i)=>{const o=d.holes[i];if(o&&o.geo&&!h.geo&&h.tee&&o.tee&&Math.abs(h.tee.x-o.tee.x)<1e-3&&Math.abs(h.tee.y-o.tee.y)<1e-3&&Math.abs((h.mpp||0)-(o.mpp||0))<1e-3){h.geo=o.geo;k++}});if(k)put('course',c)}catch(e){}}render()}
+for(const c of Object.values(S.courses)){if(!c.lib||c.holes.every(h=>h.geo))continue;const l=LIBRARY.find(x=>x.key===c.lib);if(!l)continue;try{const d=await (await fetch(l.file)).json();let k=0;c.holes.forEach((h,i)=>{const o=d.holes[i];if(o&&o.geo&&!h.geo&&h.tee&&o.tee&&Math.abs(h.tee.x-o.tee.x)<1e-3&&Math.abs(h.tee.y-o.tee.y)<1e-3&&Math.abs((h.mpp||0)-(o.mpp||0))<1e-3){h.geo=o.geo;k++}});if(k)put('course',c)}catch(e){}}for(const t of Object.values(S.courses))if(t.twin&&S.courses[t.twin])twinOf(S.courses[t.twin]);render()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
