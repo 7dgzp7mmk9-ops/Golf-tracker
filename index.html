@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#1d4a2a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="BagMan">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -111,7 +111,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 40px}footer .status{color:v
 .tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .tot div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .tot b{display:block;font:700 26px/1.1 "Barlow Semi Condensed",sans-serif}.tot span{font-size:13px;color:var(--mut)}
-.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}.form .wide{grid-column:1/-1}.form input,.form select,.form .btn{width:100%}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 12px;margin-top:14px}.form label{min-width:0}.form input,.form select{height:48px;min-height:48px;box-sizing:border-box;max-width:100%}input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;text-align:left;line-height:normal}input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}input[type=date]::-webkit-datetime-edit{padding:0}.form .wide{grid-column:1/-1}.form input,.form select,.form .btn{width:100%}
 .hbar{position:sticky;top:0;z-index:20;background:var(--bg,#f4f5f0);padding:10px 0 2px;margin:4px 0 8px}
 .hbar .hhead{margin-bottom:6px}
 .hhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin-bottom:12px}
@@ -580,9 +580,10 @@ function renderPlay(){
   const el=$('v-play'),r=S.rounds[ui.roundId];
   if(!courseList().length){el.innerHTML=`<div class="card empty"><h2>Map every shot, find every leak</h2><div class="row" style="justify-content:center">${LIBRARY.filter(l=>!Object.values(S.courses).some(x=>x.lib===l.key)).map(l=>`<button class="btn" data-act="addLib" data-k="${l.key}">Add ${esc(l.name)}</button>`).join('')}<button class="btn ghost" data-act="demo">Explore with demo rounds</button></div></div>`;return}
   if(!r){
+    if(!ui.dateSet||Date.now()-ui.dateSet>6*3600e3){ui.newDate=today();ui.dateSet=0}
     const cs=courseList();if(!S.courses[ui.newCourse])ui.newCourse=cs[0].id;
     const rs=sortedRounds();
-    el.innerHTML=`<div class="grid2" style="margin-top:0"><div class="card"><h2>Start a round</h2><div class="form"><label class="wide">Course<select id="nr-course">${cs.map(c=>`<option value="${esc(c.id)}"${c.id===ui.newCourse?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>Date<input type="date" id="nr-date" value="${esc(ui.newDate)}"></label>${(()=>{const cc=S.courses[ui.newCourse]||cs[0];const big=cc&&cc.holes.length>=18;const hv=big?(ui.newHoles||'all1'):'all1';const nine=hv==='front'||hv==='back';const lh=S.settings.lastHcp;return(big?`<label>Holes<select id="nr-holes">${[['all1','18 holes'],['all10','18, start on 10th'],['front','Front 9'],['back','Back 9']].map(([k,l])=>`<option value="${k}"${k===hv?' selected':''}>${l}</option>`).join('')}</select></label>`:'')+`<label${big?'':' class="wide"'}>${nine?'9-hole handicap':'Playing handicap'}<input type="number" id="nr-hcp" step="1" min="-10" max="54" value="${lh==null?'':nine||(cc&&cc.holes.length<18)?Math.round(lh/2):lh}" placeholder="e.g. 14"></label>`})()}<button class="btn wide" data-act="startRound">Tee off</button></div></div>
+    el.innerHTML=`<div class="grid2" style="margin-top:0"><div class="card"><h2>Start a round</h2><div class="form"><label class="wide">Course<select id="nr-course">${cs.map(c=>`<option value="${esc(c.id)}"${c.id===ui.newCourse?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>Date<input type="date" id="nr-date" value="${esc(ui.newDate)}"></label>${(()=>{const cc=S.courses[ui.newCourse]||cs[0];const big=cc&&cc.holes.length>=18;const hv=big?(ui.newHoles||'all1'):'all1';const nine=hv==='front'||hv==='back';const lh=S.settings.lastHcp;return(big?`<label>Holes<select id="nr-holes">${[['all1','18 holes'],['all10','18, start on 10th'],['front','Front 9'],['back','Back 9']].map(([k,l])=>`<option value="${k}"${k===hv?' selected':''}>${l}</option>`).join('')}</select></label>`:'')+`<label class="wide">${nine?'9-hole handicap':'Playing handicap'}<input type="number" id="nr-hcp" step="1" min="-10" max="54" value="${lh==null?'':nine||(cc&&cc.holes.length<18)?Math.round(lh/2):lh}" placeholder="e.g. 14"></label>`})()}<button class="btn wide" data-act="startRound">Tee off</button></div></div>
     <div class="card"><h2>Your rounds</h2>${rs.length?`<ul class="rlist">${rs.slice(0,12).map(x=>{const t=roundTotals(x),rp=roundPts(x);return`<li><button class="ritem" data-act="openRound" data-id="${esc(x.id)}"><span class="rn"><b>${esc(S.courses[x.courseId].name)}</b><span>${fmtDate(x.date)}${x.demo?' · demo':''}${t.n<S.courses[x.courseId].holes.length?' · '+t.n+' of '+S.courses[x.courseId].holes.length+' holes':''}</span></span><span class="rs"><b>${t.n?t.sc:'–'}</b><span>${t.n?toPar(t.sc-t.par):''}${rp?' · '+rp.t+' pts':''}</span></span></button>${ui.delArm===x.id?`<button class="btn warn sm" data-act="delRound" data-id="${esc(x.id)}">Delete</button>`:`<button class="btn ghost sm" data-act="armDel" data-id="${esc(x.id)}" aria-label="Delete round">✕</button>`}</li>`}).join('')}</ul>`:'<p class="mut">No rounds yet.</p>'}</div></div>`;
     return}
   const c=S.courses[r.courseId],N=c.holes.length,PL=played(c,r);if(!PL.includes(ui.hole))ui.hole=PL[0];const nx=PL[PL.indexOf(ui.hole)+1];
@@ -970,7 +971,7 @@ document.addEventListener('change',async ev=>{
   if(t.id==='c-pick'){const v=t.value;if(v.startsWith('lib:')){const fake=document.createElement('button');fake.dataset.act='addLib';fake.dataset.k=v.slice(4);document.body.appendChild(fake);fake.click();fake.remove()}else if(v){ui.courseId=v;ui.setupHole=1;ui.delArm=null;render()}return}
   if(t.id==='bk-file'){const f=t.files[0];if(!f)return;$('bk').value=await f.text();document.querySelector('[data-act=restore]').click();return}
   if(t.classList.contains('hsel')){const fake=document.createElement('button');fake.dataset.act='hole';fake.dataset.n=t.value;fake.hidden=true;document.body.appendChild(fake);fake.click();fake.remove();return}
-  if(t.id==='nr-date'){ui.newDate=t.value;return}
+  if(t.id==='nr-date'){ui.newDate=t.value;ui.dateSet=Date.now();return}
   if(t.id==='nr-holes'){ui.newHoles=t.value;render();return}
   if(t.id==='r-len'){const r=S.rounds[ui.roundId];if(!r)return;const c=S.courses[r.courseId],h=c.holes[ui.hole-1],hd=r.holes[ui.hole]||(r.holes[ui.hole]={shots:[]});const v=parseFloat(t.value);if(!(v>0)||Math.abs(toM(v)-h.len)<0.5)delete hd.len;else hd.len=+toM(v).toFixed(1);put('round',r);render();return}
   if(t.id==='r-hcp'){const r=S.rounds[ui.roundId];if(!r)return;const v=t.value.trim();r.hcp=v===''?null:Math.round(parseFloat(v));if(r.hcp!=null&&isNaN(r.hcp))r.hcp=null;if(r.hcp!=null){S.settings.lastHcp=hcp18(r);put('settings',S.settings)}put('round',r);render();return}
