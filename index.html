@@ -47,7 +47,7 @@ select,input[type=text],input[type=number],input[type=date],textarea{background:
 textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,monospace}
 label{font-size:14px;color:var(--mut);display:grid;gap:4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.disp{margin:0 2px 12px}.disp svg{width:100%;display:block}.dispk{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}
+.disp{margin:0 2px 12px}.disp svg{width:100%;display:block}.displ{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin-top:8px}.displ i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}.dispk{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}
 .chips.frow{display:grid;margin-top:6px}.chips.frow .chip{justify-content:center;text-align:center;padding-inline:4px;min-height:44px}
 .chips.dir5{display:grid;grid-template-columns:repeat(5,1fr)}.chips.dir5 .chip{display:flex;align-items:center;justify-content:center;height:46px;padding:0}
 .chip{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:7px 13px;min-height:40px;min-width:44px;font-weight:600;font-size:14px;cursor:pointer}
@@ -464,11 +464,11 @@ function dispSVG(k){if(k==='P')return'';const A=dispShots(k);if(!A.length)return
   let s=`<rect x="0" y="0" width="${W}" height="${H}" rx="12" fill="#4f8f3c"/><line x1="${ox}" y1="${oy}" x2="${ox}" y2="10" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-dasharray="5 5"/>`;
   const step=mA>180?50:mA>80?25:10;for(let d=step;d<mA;d+=step)s+=`<line x1="10" y1="${Y(d).toFixed(1)}" x2="${W-10}" y2="${Y(d).toFixed(1)}" stroke="rgba(255,255,255,.18)"/><text x="${W-12}" y="${(Y(d)-4).toFixed(1)}" text-anchor="end" font-size="11" fill="rgba(255,255,255,.75)">${Math.round(fromM(d))}</text>`;
   const avA=A.reduce((x,o)=>x+o.along,0)/A.length,avL=A.reduce((x,o)=>x+o.lat,0)/A.length;
-  for(const o of A)if(o.dir==='D'||o.dir==='F')s+=`<path d="${curveD({x:ox,y:oy},{x:X(o.lat),y:Y(o.along)},o.dir)}" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/>`;
+  for(const o of A)if(o.dir==='D'||o.dir==='F')s+=`<path d="${curveD({x:ox,y:oy},{x:X(o.lat),y:Y(o.along)},o.dir)}" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2.2" stroke-linecap="round"/>`;
   for(const o of A)s+=`<circle cx="${X(o.lat).toFixed(1)}" cy="${Y(o.along).toFixed(1)}" r="6" fill="${LIEC[o.lie]||'#555'}" stroke="#fff" stroke-width="1.5"/>`;
   s+=`<path d="M${X(avL).toFixed(1)} ${(Y(avA)-7).toFixed(1)}l7 7-7 7-7-7z" fill="#f5b400" stroke="#13201a" stroke-width="1"/><circle cx="${ox}" cy="${oy}" r="5" fill="#fff"/>`;
   const side=Math.abs(avL)<1.5?'on line':Math.round(fromM(Math.abs(avL)))+' '+unit()+' '+(avL<0?'left':'right');
-  return`<div class="disp"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Where your ${esc(CLUBN[k]||k)} shots finished">${s}</svg><div class="dispk"><span>${A.length} shot${A.length===1?'':'s'}</span><span>Average ${Math.round(fromM(avA))} ${unit()}, ${side}</span></div></div>`}
+  return`<div class="disp"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Where your ${esc(CLUBN[k]||k)} shots finished">${s}</svg><div class="displ">${[...new Set(A.map(o=>o.lie))].map(l=>`<span><i style="background:${LIEC[l]||'#555'}"></i>${esc(LIEN[l]||l)}</span>`).join('')}</div><div class="dispk"><span>${A.length} shot${A.length===1?'':'s'}</span><span>Average ${Math.round(fromM(avA))} ${unit()}, ${side}</span></div></div>`}
 function confRows(k){const L=confShots(k);if(!L.length)return'';const lab=(arr,v)=>(arr.find(x=>x[0]===v)||[])[1];
   return`<div class="cbd">${L.map(o=>{const m=esc([lab(SSTR,o.sh.strike),lab(SDIR,o.sh.dir)].filter(Boolean).join(', '))+(!o.sh.strike?' <i class="cmiss">no strike</i>':!o.sh.dir?' <i class="cmiss">no direction</i>':'');const d=o.date?new Date(o.date+'T00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short'}):'';return`<div><span>${esc(d)} · ${esc((o.cn||'').replace(/ Golf (Course|Club)$/,''))} · H${o.hn}</span><span>${m}</span><b>${o.v}</b></div>`}).join('')}<div class="cbt"><span>Average</span><b>${confOf(k).p}%</b></div></div>`}
 function clubConf(){const m={};for(const r of Object.values(S.rounds)){const c=S.courses[r.courseId];if(!c)continue;for(const [hn,hd] of Object.entries(r.holes||{})){const h=c.holes[+hn-1];if(!h)continue;(hd.shots||[]).forEach((sh,i)=>{if(!sh.club||sh.club==='P')return;const o=m[sh.club]=m[sh.club]||{n:0,ok:0};o.n++;if(['Fairway','Green','Fringe','Holed'].includes(sh.lie))o.ok++})}}return m}
