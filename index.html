@@ -208,7 +208,7 @@ header{box-shadow:0 1px 0 rgba(0,0,0,.08)}
 @keyframes shup{from{transform:translateY(30px);opacity:.4}}@media(prefers-reduced-motion:reduce){.sheet{animation:none}}
 .sheet::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:#d5ddd3;margin:0 auto 6px}
 .shd{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-8px;background:#fff;padding:2px 0 6px;z-index:1}.shd b{font:700 22px "Barlow Semi Condensed",sans-serif}.shx{width:40px;height:40px;border-radius:50%;border:0;background:#eef3ec;font-size:18px;cursor:pointer}
-.sheet .drow{margin-top:14px}.sheet{max-height:58vh}
+.sheet .drow{margin-top:14px}.ssave{width:100%;min-height:54px;font-size:18px;margin-top:16px;position:sticky;bottom:0;box-shadow:0 -10px 14px #fff}.ssave:disabled{opacity:.5}.sheet{max-height:58vh}
 .lies-big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.lies-big .chip{min-height:56px;font-size:17px;border-radius:14px;text-align:left;padding-inline:14px}
 .tot{cursor:pointer;position:relative}.tot::after{content:"";position:absolute;right:10px;bottom:10px;width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg)}.tot[aria-expanded=true]::after{transform:rotate(-135deg);bottom:6px}
 .sum{margin-bottom:12px;background:linear-gradient(180deg,#f3faf2,#fff)}.sumg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}.sumg b{display:block;font:700 28px/1.1 "Barlow Semi Condensed",sans-serif}.sumg span{font-size:13px;color:var(--mut)}
@@ -598,7 +598,8 @@ function svgPoint(svg,ev){
 
 /* ---------- views ---------- */
 function setView(v){ui.view=v;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render()}
-function render(){rebuildClubs();
+function render(){const _e0=document.querySelector('.sheet'),_ss=_e0?.scrollTop,_sl=_e0?.getAttribute('aria-label');rebuildClubs();try{_render()}finally{const e=document.querySelector('.sheet');if(e&&_ss&&e.getAttribute('aria-label')===_sl)e.scrollTop=_ss}}
+function _render(){if(!ui.pending)ui.plie=null;
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===ui.view));
   for(const v of['play','stats','caddy','range','courses'])$('v-'+v).hidden=v!==ui.view;
   document.body.classList.toggle('inround',ui.view==='play'&&!!S.rounds[ui.roundId]&&!!S.courses[S.rounds[ui.roundId].courseId]);
@@ -655,8 +656,9 @@ function renderPlay(){
   else{
     const head=(ui.voice&&ui.voice.n===n?voiceBox():`<div class="steprow"><p class="step">Shot ${shots.length+1} from the ${w.lie==='Tee'?'tee':w.lie.replace(/ [LR]$/,'').toLowerCase()}</p><button class="vbtn" data-act="voice" aria-label="Voice entry">${MIC}</button></div>`),pick=`<div class="drow"><label for="shotd">Shot distance</label><div class="dctl"><button class="chip" data-act="nudge" data-k="-5">−5</button><button class="chip" data-act="nudge" data-k="-1">−1</button><input type="number" id="shotd" inputmode="decimal" min="1" max="400" value="${pd!=null?fromM(pd):''}" placeholder="${unit()}"><button class="chip" data-act="nudge" data-k="1">+1</button><button class="chip" data-act="nudge" data-k="5">+5</button></div></div>`+
     `<div class="lbl">Club</div>`+clubChips(ui.club)+(feelFor(ui.club)?feelChips(ui.sdir,ui.sstr,ui.skind):'')+`<div class="lbl">Where it finished</div>`+lieChips(null,false),qsb=(()=>{const q=ui.qs&&ui.qs.n===n?ui.qs:{n,s:h.par,p:2,f:null};return`<details class="cad"${ui.qs&&ui.qs.n===n?' open':''}><summary>Score only</summary><div class="qsg"><div><div class="lbl" style="margin-top:0">Strokes</div><div class="stp"><button data-act="qs" data-f="s" data-k="-1" aria-label="One less stroke">−</button><b>${q.s}</b><button data-act="qs" data-f="s" data-k="1" aria-label="One more stroke">+</button></div></div><div><div class="lbl" style="margin-top:0">Putts</div><div class="stp"><button data-act="qs" data-f="p" data-k="-1" aria-label="One less putt">−</button><b>${q.p}</b><button data-act="qs" data-f="p" data-k="1" aria-label="One more putt">+</button></div></div></div>${h.par>3?`<div class="lbl">Tee shot</div><div class="chips">${[['L','← Left'],['H','Fairway'],['R','Right →']].map(([k,l])=>`<button class="chip" data-act="qs" data-f="f" data-k="${k}" aria-pressed="${q.f===k}">${l}</button>`).join('')}</div>`:''}<button class="btn" style="width:100%;margin-top:12px" data-act="qsave">Save ${q.s}${pts(c,n,{manual:q.s},r)!=null?' · '+pts(c,n,{manual:q.s},r)+' pt'+(pts(c,n,{manual:q.s},r)===1?'':'s'):''}</button></details>`})();
-    if(ui.pending&&!(ui.voice&&ui.voice.n===n)){sheet=`<div class="sheet" role="dialog" aria-label="Log shot ${shots.length+1}"><div class="shd"><b>Shot ${shots.length+1}${pd!=null?' · '+fromM(pd)+unit():''}</b><button class="shx" data-act="cancelPend" aria-label="Cancel this shot">✕</button></div><div class="lbl" style="margin-top:0">Club</div>`+clubChips(ui.club)+`<div class="lbl">Where it finished</div>`+lieChips(null,false)+(feelFor(ui.club)?feelChips(ui.sdir,ui.sstr,ui.skind):'')+`<div class="drow"><label for="shotd">Shot distance</label><div class="dctl"><button class="chip" data-act="nudge" data-k="-5">−5</button><button class="chip" data-act="nudge" data-k="-1">−1</button><input type="number" id="shotd" inputmode="decimal" min="1" max="400" value="${pd!=null?fromM(pd):''}" placeholder="${unit()}"><button class="chip" data-act="nudge" data-k="1">+1</button><button class="chip" data-act="nudge" data-k="5">+5</button></div></div></div>`;panel=head+qsb}
+    if(ui.pending&&!(ui.voice&&ui.voice.n===n)){sheet=`<div class="sheet" role="dialog" aria-label="Log shot ${shots.length+1}"><div class="shd"><b>Shot ${shots.length+1}${pd!=null?' · '+fromM(pd)+unit():''}</b><button class="shx" data-act="cancelPend" aria-label="Cancel this shot">✕</button></div><div class="lbl" style="margin-top:0">Club</div>`+clubChips(ui.club)+`<div class="lbl">Where it finished</div>`+lieChips(ui.plie,false,'plie')+(feelFor(ui.club)?feelChips(ui.sdir,ui.sstr,ui.skind):'')+`<div class="drow"><label for="shotd">Shot distance</label><div class="dctl"><button class="chip" data-act="nudge" data-k="-5">−5</button><button class="chip" data-act="nudge" data-k="-1">−1</button><input type="number" id="shotd" inputmode="decimal" min="1" max="400" value="${pd!=null?fromM(pd):''}" placeholder="${unit()}"><button class="chip" data-act="nudge" data-k="1">+1</button><button class="chip" data-act="nudge" data-k="5">+5</button></div></div><button class="btn ssave" data-act="lie" data-k="${ui.plie||''}"${ui.plie?'':' disabled'}>Save shot</button></div>`;panel=head+qsb}
     else panel=head+pick+qsb}
+  if(ui.green&&ready&&ui.edit==null&&!(hd.done||hd.manual!=null)&&w.lie!=='Green'&&panel){sheet=`<div class="sheet" role="dialog" aria-label="On the green">${panel}</div>`;panel=''}
   const rp=roundPts(r),PLs=played(c,r),pi=PLs.indexOf(n),prv=PLs[pi-1],so=shotsOn(c,n,r);
   const hopts=PLs.map(k=>`<option value="${k}"${k===n?' selected':''}>Hole ${k}</option>`).join('');
   const toG=live?(FC?FC.c:toPinNow):(hd.len>0?hd.len:h.len);
@@ -714,7 +716,7 @@ function clubChips(sel){return`<div class="chips grid" aria-label="Club">${CLUBS
 function greenFrom(c,n,q){const G={dir:null,d:null};if(!q)return G;const g=geo(c,n),pin=pinOf(c,n),tee=teeOf(c,n),rel=g.rel(tee,q,pin);if(!rel)return G;const off=rel.along-rel.D,lat=rel.lat,d=Math.hypot(off,lat);G.d=Math.max(1,Math.round(unit()==='yd'?d/0.9144:d));if(d<1){G.dir='C';return G}
   const fb=Math.abs(off)>d*.38?(off>0?'B':'F'):'',lr=Math.abs(lat)>d*.38?(lat>0?'R':'L'):'';G.dir=(fb+lr)||'C';return G}
 const BIGL=['Fairway','Green','Rough L','Rough R'],LIEN={'Rough L':'Rough left','Rough R':'Rough right'};
-function lieChips(sel,dis){return`<div class="lies-big" aria-label="Where it finished">${BIGL.map(k=>`<button class="chip" data-act="lie" data-k="${k}" aria-pressed="${sel===k}"${dis&&k!=='Green'?' disabled style="opacity:.45"':''}><i style="background:${LIEC[k]}"></i>${LIEN[k]||k}</button>`).join('')}</div><div class="chips lies">${LIES.filter(k=>!BIGL.includes(k)).map(k=>`<button class="chip" data-act="lie" data-k="${k}" aria-pressed="${sel===k}"${dis&&k!=='Green'&&k!=='Holed'?' disabled style="opacity:.45"':''}><i style="background:${LIEC[k]}"></i>${k}</button>`).join('')}</div>`}
+function lieChips(sel,dis,act='lie'){return`<div class="lies-big" aria-label="Where it finished">${BIGL.map(k=>`<button class="chip" data-act="${act}" data-k="${k}" aria-pressed="${sel===k}"${dis&&k!=='Green'?' disabled style="opacity:.45"':''}><i style="background:${LIEC[k]}"></i>${LIEN[k]||k}</button>`).join('')}</div><div class="chips lies">${LIES.filter(k=>!BIGL.includes(k)).map(k=>`<button class="chip" data-act="${act}" data-k="${k}" aria-pressed="${sel===k}"${dis&&k!=='Green'&&k!=='Holed'?' disabled style="opacity:.45"':''}><i style="background:${LIEC[k]}"></i>${k}</button>`).join('')}</div>`}
 
 /* ----- caddy (club list) ----- */
 function clubData(){const m={};const add=(k,d,src)=>{const o=m[k]=m[k]||{c:[],r:[]};o[src].push(d)};
@@ -927,7 +929,7 @@ document.addEventListener('click',async ev=>{
   case'hole':scrollTo(0,0);ui.hole=+b.dataset.n;ui.sdir=null;ui.sstr=null;ui.skind=null;ui.voice=null;ui.target=null;ui.aim=false;ui.qs=null;ui.green=null;ui.zoom=null;ui.pending=null;ui.edit=null;ui.club=null;render();return;
   case'club':ui.clubSet=true;if(ui.edit!=null){hd.shots[ui.edit].club=b.dataset.k;put('round',r)}else ui.club=b.dataset.k;render();return;
   case'lie':{if(ui.edit!=null){hd.shots[ui.edit].lie=b.dataset.k;put('round',r);render();return}
-    const L=b.dataset.k;const pin=pinOf(c,ui.hole);
+    const L=b.dataset.k;if(!L)return;ui.plie=null;const pin=pinOf(c,ui.hole);
     if(L==='Green'){ui.green=greenFrom(c,ui.hole,ui.pending);if(!ui.club){const w=walk(c,ui.hole,hd);ui.club=guessClub(geo(c,ui.hole).d(w.cur,pin),hd.shots.length===0,c.holes[ui.hole-1].par,w.lie)}render();return}
     let est=false;if(!ui.pending&&L!=='Holed'){const T=ui.target&&ui.target.n===ui.hole&&ui.target.r===r.id&&ui.target.k===hd.shots.length?ui.target:null;if(T)ui.pending={x:T.x,y:T.y};else{ui.pending=guessLand(c,ui.hole,hd,L);est=true}if(!ui.pending)return}
     const p=L==='Holed'?{x:pin.x,y:pin.y}:ui.pending;
@@ -956,7 +958,8 @@ document.addEventListener('click',async ev=>{
   case'qsave':{const h=c.holes[ui.hole-1];const q=ui.qs&&ui.qs.n===ui.hole?ui.qs:{s:h.par,p:2,f:null};hd.manual=q.s;hd.mputts=Math.min(q.p,q.s);if(q.f)hd.mfir=q.f;else delete hd.mfir;ui.qs=null;ui.target=null;put('round',r);render();return}
   case'gps':gpsToggle();return;
   case'strip':ui.strip=!ui.strip;render();return;
-  case'cancelPend':ui.pending=null;ui.club=null;ui.clubSet=false;render();return;
+  case'plie':ui.plie=ui.plie===b.dataset.k?null:b.dataset.k;render();return;
+  case'cancelPend':ui.plie=null;ui.pending=null;ui.club=null;ui.clubSet=false;render();return;
   case'plan':ui.planOn=!ui.planOn;S.settings.planOn=ui.planOn;put('settings',S.settings);if(ui.target&&ui.target.n===ui.hole)ui.target=null;render();return;
   case'sat':ui.sat=!(ui.sat&&!ui.satFail);ui.satFail=false;render();return;
   case'here':{const me=GPS.pos&&llToCanvas(c,ui.hole,GPS.pos);if(!me)return;const w=walk(c,ui.hole,hd);ui.pending=me;ui.club=guessClub(geo(c,ui.hole).d(w.cur,me),hd.shots.length===0,c.holes[ui.hole-1].par,w.lie);ui.clubSet=false;render();return}
