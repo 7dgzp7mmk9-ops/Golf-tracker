@@ -220,7 +220,7 @@ function clubKey(name){const t=name.trim().toLowerCase();for(const k of CLUBS0)i
   const est=g(/^(\d+) ?(iron|i)$/,m=>200-10*m[1])||g(/^(\d+) ?(wood|w)$/,m=>225-10*m[1])||g(/^(\d+) ?(hybrid|h|rescue)$/,m=>215-10*m[1])||g(/^(\d{2})/,m=>Math.max(30,200-2.5*m[1]))||120;return{k:ab,name:nm.charAt(0).toUpperCase()+nm.slice(1),est}}
 function rebuildClubs(){const st=S&&S.settings||{};for(const [k,o] of Object.entries(st.custom||{})){CLUBN[k]=o.name;CLUBDEF[k]=o.def}
   const bag=st.bag||CLUBS0;const man=st.man||{};CLUBS=['P',...bag.filter(k=>k!=='P'&&CLUBN[k])].sort((a,b)=>a==='P'?-1:b==='P'?1:((man[b]&&man[b].d)||CLUBDEF[b]||0)-((man[a]&&man[a].d)||CLUBDEF[a]||0))}
-function shotsSince(k,t){const out=[];for(const r of Object.values(S.rounds)){const c=S.courses[r.courseId];if(!c)continue;for(const [hn,hd] of Object.entries(r.holes||{})){const n=+hn;if(!c.holes[n-1])continue;const g=geo(c,n),w=walk(c,n,hd);(hd.shots||[]).forEach((sh,i)=>{if(sh.club!==k||(t!=null&&!(sh.t>t))||sh.est||sh.lie==='OB'||sh.lie==='Penalty')return;const dd=g.d(w.starts[i],sh);if(dd)out.push(dd)})}}
+function shotsSince(k,t){const out=[];for(const r of Object.values(S.rounds)){const c=S.courses[r.courseId];if(!c)continue;for(const [hn,hd] of Object.entries(r.holes||{})){const n=+hn;if(!c.holes[n-1])continue;const g=geo(c,n),w=walk(c,n,hd);(hd.shots||[]).forEach((sh,i)=>{if(sh.club!==k||sh.kind||(t!=null&&!(sh.t>t))||sh.est||sh.lie==='OB'||sh.lie==='Penalty')return;const dd=g.d(w.starts[i],sh);if(dd)out.push(dd)})}}
   for(const ss of Object.values(S.range||{}))for(const x of ss.shots||[])if(x.club===k&&x.d>0&&(t==null||x.t>t))out.push(x.d);return out}
 function manBlend(k){const m=S.settings.man&&S.settings.man[k];if(!m)return null;const a=shotsSince(k,null),w=Math.max(0,1-.05*a.length);const avg=a.length?a.reduce((x,y)=>x+y,0)/a.length:0;return{d:w*m.d+(1-w)*avg,w,n:a.length,man:m.d}}
 const LIES=['Fairway','Rough L','Rough R','Bunker','Fringe','Green','Trees','Penalty','OB','Holed'];
@@ -384,7 +384,7 @@ function roundTotals(r){const c=S.courses[r.courseId];let sc=0,par=0,n=0;if(!c)r
 const toPar=v=>v===0?'E':v>0?'+'+v:String(v);
 
 /* ---------- club averages ---------- */
-function clubAvgs(){const m={};for(const r of Object.values(S.rounds)){const c=S.courses[r.courseId];if(!c)continue;for(const [hn,hd] of Object.entries(r.holes||{})){const n=+hn;if(!c.holes[n-1])continue;const g=geo(c,n),w=walk(c,n,hd);(hd.shots||[]).forEach((sh,i)=>{if(!sh.club||sh.est||sh.lie==='OB'||sh.lie==='Penalty')return;const dd=g.d(w.starts[i],sh);if(dd){(m[sh.club]=m[sh.club]||[]).push(dd)}})}}
+function clubAvgs(){const m={};for(const r of Object.values(S.rounds)){const c=S.courses[r.courseId];if(!c)continue;for(const [hn,hd] of Object.entries(r.holes||{})){const n=+hn;if(!c.holes[n-1])continue;const g=geo(c,n),w=walk(c,n,hd);(hd.shots||[]).forEach((sh,i)=>{if(!sh.club||sh.est||sh.kind||sh.lie==='OB'||sh.lie==='Penalty')return;const dd=g.d(w.starts[i],sh);if(dd){(m[sh.club]=m[sh.club]||[]).push(dd)}})}}
   for(const ss of Object.values(S.range||{}))for(const x of ss.shots||[])if(x.club&&x.d>0)(m[x.club]=m[x.club]||[]).push(x.d);
   const o={};for(const k of CLUBS){const mb=k!=='P'&&manBlend(k);o[k]=mb?mb.d:m[k]&&m[k].length>=3?m[k].reduce((a,b)=>a+b,0)/m[k].length:CLUBDEF[k]}return o}
 function guessClub(dist,first,par,lie){if(first&&par>3)return'D';if(lie==='Fringe'||lie==='Green')return'P';if(dist==null)return null;const a=clubAvgs();let best=null,bd=1e9;for(const k of CLUBS){if(k==='P')continue;const x=Math.abs(a[k]-dist);if(x<bd){bd=x;best=k}}return best}
@@ -430,7 +430,7 @@ function fitStage(svg,a,b){const r=svg.getBoundingClientRect();if(!r.width||!r.h
   const pf=Math.max(.2,165/H),tf=1-Math.max(.08,48/H),u=Math.max(Math.abs(A.sy-B.sy),20)/((tf-pf)*H),mx=(A.sx+B.sx)/2;const vb=[mx-.4*W*u,Math.min(A.sy,B.sy)-pf*H*u,W*u,H*u];svg.setAttribute('viewBox',vb.map(v=>v.toFixed(2)).join(' '));svg.dataset.full=vb.join(',')}
 function shotConf(sh){const f=sh.strike==='flush',m=sh.strike&&!f,st=sh.dir==='S',lr=sh.dir==='L'||sh.dir==='R';
   if(sh.strike&&sh.dir)return f?(st?100:70):(st?40:10);if(sh.strike)return f?85:25;if(sh.dir)return st?70:40;return null}
-function confOf(k){const a=[];for(const r of Object.values(S.rounds))for(const hd of Object.values(r.holes||{}))for(const sh of hd.shots||[]){if(sh.club!==k)continue;const v=shotConf(sh);if(v!=null)a.push([sh.t||Date.parse(r.date||0)||0,v])}
+function confOf(k){const a=[];for(const r of Object.values(S.rounds))for(const hd of Object.values(r.holes||{}))for(const sh of hd.shots||[]){if(sh.club!==k||sh.kind)continue;const v=shotConf(sh);if(v!=null)a.push([sh.t||Date.parse(r.date||0)||0,v])}
   if(!a.length)return null;const L=a.sort((x,y)=>x[0]-y[0]).slice(-20);return{p:Math.round(L.reduce((s,x)=>s+x[1],0)/L.length),n:L.length}}
 function clubConf(){const m={};for(const r of Object.values(S.rounds)){const c=S.courses[r.courseId];if(!c)continue;for(const [hn,hd] of Object.entries(r.holes||{})){const h=c.holes[+hn-1];if(!h)continue;(hd.shots||[]).forEach((sh,i)=>{if(!sh.club||sh.club==='P')return;const o=m[sh.club]=m[sh.club]||{n:0,ok:0};o.n++;if(['Fairway','Green','Fringe','Holed'].includes(sh.lie))o.ok++})}}return m}
 function holePlan(dist,lie){const a=clubAvgs(),out=[];let d=dist;for(let i=0;i<3&&d>25;i++){const k=lie==='Bunker'&&i===0&&d<60?'SW':suggestClub(d);if(!k)break;out.push([k,d]);d-=a[k];if(d<0)d=0}return{clubs:out,left:d}}
@@ -496,16 +496,17 @@ function parseVoice(raw){let t=' '+wordsToDigits(raw.toLowerCase().replace(/\.(\
     const nums=[...part.matchAll(/\b(\d+(?:\.\d+)?)\s*(m|metres?|meters?|yards?|yds?)?\b/g)].filter(m=>!(it.club&&new RegExp('\\b'+m[1]+' ?(iron|wood)\\b').test(part)));
     if(nums.length){const v=+nums[nums.length-1][1];if(it.lie==='Green'&&v<=60)it.pd=v;else it.d=v}
     if(it.lie==='Green'){const g=/\bback left\b/.test(part)?'BL':/\bback right\b/.test(part)?'BR':/\bfront left\b|short left\b/.test(part)?'FL':/\bfront right\b|short right\b/.test(part)?'FR':/\b(back|long|past|behind)\b/.test(part)?'B':/\b(front|short)\b/.test(part)?'F':/\bleft\b/.test(part)?'L':/\bright\b/.test(part)?'R':/\b(pin high|close|tap in|stiff)\b/.test(part)?'C':null;if(g)it.gdir=g}
-    const sk=/\b(chunked|chunk|fat|heavy)\b/.test(part)?'chunk':/\b(thin|thinned|skinny)\b/.test(part)?'thin':/\b(topped|top|tops)\b/.test(part)?'top':/\b(flushed|flush|pured|pure|nailed|striped)\b/.test(part)?'flush':null;if(sk)it.strike=sk;
+    const sk=/\b(chunked|chunk|fat|heavy)\b/.test(part)?'chunk':/\b(thin|thinned|skinny)\b/.test(part)?'thin':/\b(topped|top|tops)\b/.test(part)?'top':/\b(flushed|flush|pured|pure|nailed|striped)\b/.test(part)?'flush':null;if(sk)it.strike=sk;const kd=/\b(bump and run|bump n run|bump run|bump)\b/.test(part)?'bump':/\b(recovery|recover|punch(ed)? out|punched|punch|chip(ped)? out|knock(ed)? out)\b/.test(part)?'rec':null;if(kd)it.kind=kd;
     if(it.lie!=='Green'){const dr=/\b(straight|down the middle|dead straight)\b/.test(part)?'S':/\b(left|pulled|pull|hooked|hook)\b/.test(part)?'L':/\b(right|pushed|push|sliced|slice)\b/.test(part)?'R':null;if(dr)it.dir=dr}
     if(it.club||it.lie||it.d)items.push(it)}
   if(putts)items.push(putts);
   return items}
 const SDIR=[['L','Left'],['S','Straight'],['R','Right']],SSTR=[['chunk','Chunked'],['thin','Thin'],['top','Topped'],['flush','Flushed']];
 const feelFor=club=>club!=='P'; /* direction and strike go on every shot except putts */
-const feelTxt=sh=>[sh.dir&&(SDIR.find(x=>x[0]===sh.dir)||[])[1],sh.strike&&(SSTR.find(x=>x[0]===sh.strike)||[])[1]].filter(Boolean).join(', ');
-function feelChips(dir,str){return`<div class="lbl">Shot</div><div class="chips feel">${SDIR.map(([k,l])=>`<button class="chip" data-act="sdir" data-k="${k}" aria-pressed="${dir===k}">${l}</button>`).join('')}</div><div class="chips feel" style="margin-top:6px">${SSTR.map(([k,l])=>`<button class="chip" data-act="sstr" data-k="${k}" aria-pressed="${str===k}">${l}</button>`).join('')}</div>`}
-const feelNow=()=>({...(ui.sdir?{dir:ui.sdir}:{}),...(ui.sstr?{strike:ui.sstr}:{})});
+const feelTxt=sh=>[sh.kind&&(SKIND.find(x=>x[0]===sh.kind)||[])[1],sh.dir&&(SDIR.find(x=>x[0]===sh.dir)||[])[1],sh.strike&&(SSTR.find(x=>x[0]===sh.strike)||[])[1]].filter(Boolean).join(', ');
+function feelChips(dir,str,kind){return`<div class="lbl">Shot</div><div class="chips feel" style="margin-bottom:6px">${SKIND.map(([k,l])=>`<button class="chip" data-act="skind" data-k="${k}" aria-pressed="${kind===k}">${l}</button>`).join('')}</div><div class="chips feel">${SDIR.map(([k,l])=>`<button class="chip" data-act="sdir" data-k="${k}" aria-pressed="${dir===k}">${l}</button>`).join('')}</div><div class="chips feel" style="margin-top:6px">${SSTR.map(([k,l])=>`<button class="chip" data-act="sstr" data-k="${k}" aria-pressed="${str===k}">${l}</button>`).join('')}</div>`}
+const SKIND=[['rec','Recovery'],['bump','Bump and run']];
+const feelNow=()=>({...(ui.skind?{kind:ui.skind}:{}),...(ui.sdir?{dir:ui.sdir}:{}),...(ui.sstr?{strike:ui.sstr}:{})});
 function voiceText(items){return items.map(it=>it.score!=null?'Score '+it.score:it.putts!=null?it.putts+' putt'+(it.putts===1?'':'s'):[it.club?CLUBN[it.club]:'Club?',it.d?fmtD(toM(it.d)):'',it.lie?'→ '+it.lie:'',it.pd!=null?(({B:'back',F:'front',L:'left',R:'right',BL:'back left',BR:'back right',FL:'front left',FR:'front right',C:'by the pin'})[it.gdir]||'')+' '+fmtD(toM(it.pd)):'',feelTxt(it)?'· '+feelTxt(it):''].filter(Boolean).join(' '))}
 function greenSpot(c,n,dir,dm){const cv=canvas(c,n),s=scaleOf(c,n),pin=pinOf(c,n),tee=teeOf(c,n);let bx=(pin.x-tee.x)*cv.w,by=(pin.y-tee.y)*cv.h;const L0=Math.hypot(bx,by)||1;bx/=L0;by/=L0;const rx=-by,ry=bx;
   const V={B:[bx,by],F:[-bx,-by],R:[rx,ry],L:[-rx,-ry],C:[bx,by]};let v=[0,0];for(const ch of dir.length===2?dir.split(''):[dir])v=[v[0]+V[ch][0],v[1]+V[ch][1]];const vl=Math.hypot(v[0],v[1])||1;
@@ -518,7 +519,7 @@ function applyVoice(c,n,hd,items){const h=c.holes[n-1],g=geo(c,n),pin=pinOf(c,n)
     else if(lie==='Green'){const dm=toM(it.pd!=null?it.pd:5);if(it.gdir){p=greenSpot(c,n,it.gdir,dm);extra={gdir:it.gdir,pd:+dm.toFixed(1)}}else{const toPin=g.d(st,pin)||0;p=toPin>dm?(()=>{const q=guessLandD(c,n,st,toPin-dm,0);return q})():{x:pin.x,y:pin.y};extra={pd:+dm.toFixed(1)}}}
     else if(it.d){p=guessLandD(c,n,st,toM(it.d),lie==='Rough L'?-15:lie==='Rough R'?15:0)}
     else{const sv=ui.club;ui.club=it.club||null;p=guessLand(c,n,hd,lie);ui.club=sv;extra.est=1}
-    if(!p)continue;const club=it.club||guessClub(g.d(st,p),first,h.par,w.lie);const fi=feelFor(club)?{...(it.dir?{dir:it.dir}:{}),...(it.strike?{strike:it.strike}:{})}:{};hd.shots.push({x:p.x,y:p.y,club,lie,...extra,...fi,t:Date.now()});if(lie==='Holed'){hd.done=true;hd.putts=0}k++}
+    if(!p)continue;const club=it.club||guessClub(g.d(st,p),first,h.par,w.lie);const fi=feelFor(club)?{...(it.kind?{kind:it.kind}:{}),...(it.dir?{dir:it.dir}:{}),...(it.strike?{strike:it.strike}:{})}:{};hd.shots.push({x:p.x,y:p.y,club,lie,...extra,...fi,t:Date.now()});if(lie==='Holed'){hd.done=true;hd.putts=0}k++}
   return k}
 function guessLandD(c,n,st,d,lat){const pin=pinOf(c,n),g=geo(c,n);const toPin=g.d(st,pin);if(!toPin||!g.s)return null;const ux=(pin.x-st.x)*g.cv.w/(toPin/g.s),uy=(pin.y-st.y)*g.cv.h/(toPin/g.s);const X=st.x*g.cv.w+(ux*d-uy*lat)/g.s,Y=st.y*g.cv.h+(uy*d+ux*lat)/g.s;return{x:+(X/g.cv.w).toFixed(5),y:+(Y/g.cv.h).toFixed(5)}}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let REC=null;
@@ -621,7 +622,7 @@ function renderPlay(){
     const cd=FC?FC.c:toPinNow,sk=w.lie==='Bunker'&&cd<60?'SW':suggestClub(T?g.d(src,T):cd);if(sk&&!ui.pending)cp=`<div class="clubpill">${esc(CLUBN[sk])}</div>`}
   let panel='';
   if(!ready)panel=`<p>This hole has no tee and pin yet.</p><button class="btn" data-act="setupThis">Place them in Courses</button>`;
-  else if(ui.edit!=null){const sh=shots[ui.edit];panel=`<h3>Editing shot ${ui.edit+1}</h3>${clubChips(sh.club)}${feelFor(sh.club)?feelChips(sh.dir,sh.strike):''}<div class="sep"></div>${lieChips(sh.lie,false)}<div class="row" style="margin-top:12px"><button class="btn" data-act="editDone">Done</button><button class="btn warn" data-act="delShot" data-i="${ui.edit}">Delete shot</button></div>`}
+  else if(ui.edit!=null){const sh=shots[ui.edit];panel=`<h3>Editing shot ${ui.edit+1}</h3>${clubChips(sh.club)}${feelFor(sh.club)?feelChips(sh.dir,sh.strike,sh.kind):''}<div class="sep"></div>${lieChips(sh.lie,false)}<div class="row" style="margin-top:12px"><button class="btn" data-act="editDone">Done</button><button class="btn warn" data-act="delShot" data-i="${ui.edit}">Delete shot</button></div>`}
   else if(hd.done||hd.manual!=null){panel=`<div class="row"><div><div class="big">${sc}</div><div class="mut">${toPar(sc-h.par)} on a par ${h.par}${pts(c,n,hd,r)!=null?` · <b>${pts(c,n,hd,r)} point${pts(c,n,hd,r)===1?'':'s'}</b>`:''}${hd.manual==null?` · ${hd.putts||0} putt${hd.putts===1?'':'s'}`:hd.mputts!=null?` · ${hd.mputts} putt${hd.mputts===1?'':'s'}`:' · score only'}</div></div><div class="grow"></div><button class="btn ghost" data-act="reopen">Edit hole</button>${nx?`<button class="btn" data-act="hole" data-n="${nx}">Hole ${nx} →</button>`:`<button class="btn" data-act="toStats">See stats</button>`}</div>`}
   else if(w.lie==='Green'){panel=(ui.voice&&ui.voice.n===n?voiceBox():'')+`<div class="steprow"><h3 style="margin:0">On the green${curToPin?` · ${fmtD(curToPin)} from the pin`:''}</h3>${ui.voice&&ui.voice.n===n?'':`<button class="vbtn" data-act="voice" aria-label="Voice entry">${MIC}</button>`}</div><p class="mut">How many putts?</p><div class="chips">${[1,2,3,4,5].map(k=>`<button class="chip" data-act="putts" data-k="${k}" style="min-width:56px;min-height:48px;font-size:18px">${k}</button>`).join('')}</div>`}
   else if(ui.green){const G=ui.green,ar=[['BL','↖','Back left'],['B','↑','Back'],['BR','↗','Back right'],['L','←','Left'],['C','⚑','At the pin'],['R','→','Right'],['FL','↙','Front left'],['F','↓','Front'],['FR','↘','Front right']];
@@ -635,7 +636,7 @@ function renderPlay(){
     panel=(ui.voice&&ui.voice.n===n?voiceBox():`<div class="steprow"><p class="step">Shot ${shots.length+1} from the ${w.lie==='Tee'?'tee':w.lie.replace(/ [LR]$/,'').toLowerCase()}</p><button class="vbtn" data-act="voice" aria-label="Voice entry">${MIC}</button></div>`)+caddieHTML(c,n,r,hd,(()=>{if(T)return g.d(src,T);const F=fcb(c,n,src);return F&&F.c!=null&&toPinNow!=null?(live2?F.c:F.c*toPinNow/F.pin):toPinNow})(),w.lie,ui.planOn&&T?(()=>{const d1=g.d(src,T),k1=w.lie==='Bunker'&&d1<60?'SW':suggestClub(d1);return k1?[[k1,d1],...PR.map(z=>[z.k,z.st])]:null})():null)+
     
     `<div class="drow"><label for="shotd">Shot distance</label><div class="dctl"><button class="chip" data-act="nudge" data-k="-5">−5</button><button class="chip" data-act="nudge" data-k="-1">−1</button><input type="number" id="shotd" inputmode="decimal" min="1" max="400" value="${pd!=null?fromM(pd):''}" placeholder="${unit()}"><button class="chip" data-act="nudge" data-k="1">+1</button><button class="chip" data-act="nudge" data-k="5">+5</button></div></div>`+
-    `<div class="lbl">Club</div>`+clubChips(ui.club)+(feelFor(ui.club)?feelChips(ui.sdir,ui.sstr):'')+`<div class="lbl">Where it finished</div>`+lieChips(null,false)+
+    `<div class="lbl">Club</div>`+clubChips(ui.club)+(feelFor(ui.club)?feelChips(ui.sdir,ui.sstr,ui.skind):'')+`<div class="lbl">Where it finished</div>`+lieChips(null,false)+
     (()=>{const q=ui.qs&&ui.qs.n===n?ui.qs:{n,s:h.par,p:2,f:null};return`<details class="cad"${ui.qs&&ui.qs.n===n?' open':''}><summary>Score only</summary><div class="qsg"><div><div class="lbl" style="margin-top:0">Strokes</div><div class="stp"><button data-act="qs" data-f="s" data-k="-1" aria-label="One less stroke">−</button><b>${q.s}</b><button data-act="qs" data-f="s" data-k="1" aria-label="One more stroke">+</button></div></div><div><div class="lbl" style="margin-top:0">Putts</div><div class="stp"><button data-act="qs" data-f="p" data-k="-1" aria-label="One less putt">−</button><b>${q.p}</b><button data-act="qs" data-f="p" data-k="1" aria-label="One more putt">+</button></div></div></div>${h.par>3?`<div class="lbl">Tee shot</div><div class="chips">${[['L','← Left'],['H','Fairway'],['R','Right →']].map(([k,l])=>`<button class="chip" data-act="qs" data-f="f" data-k="${k}" aria-pressed="${q.f===k}">${l}</button>`).join('')}</div>`:''}<button class="btn" style="width:100%;margin-top:12px" data-act="qsave">Save ${q.s}${pts(c,n,{manual:q.s},r)!=null?' · '+pts(c,n,{manual:q.s},r)+' pt'+(pts(c,n,{manual:q.s},r)===1?'':'s'):''}</button></details>`})()}
   const rp=roundPts(r),PLs=played(c,r),pi=PLs.indexOf(n),prv=PLs[pi-1],so=shotsOn(c,n,r);
   const hopts=PLs.map(k=>`<option value="${k}"${k===n?' selected':''}>Hole ${k}</option>`).join('');
@@ -696,7 +697,7 @@ function lieChips(sel,dis){return`<div class="chips lies" aria-label="Where it f
 
 /* ----- caddy (club list) ----- */
 function clubData(){const m={};const add=(k,d,src)=>{const o=m[k]=m[k]||{c:[],r:[]};o[src].push(d)};
-  for(const r of Object.values(S.rounds)){const c=S.courses[r.courseId];if(!c)continue;for(const [hn,hd] of Object.entries(r.holes||{})){const n=+hn;if(!c.holes[n-1])continue;const g=geo(c,n),w=walk(c,n,hd);(hd.shots||[]).forEach((sh,i)=>{if(!sh.club||sh.club==='P'||sh.est||sh.lie==='OB'||sh.lie==='Penalty')return;const dd=g.d(w.starts[i],sh);if(dd)add(sh.club,dd,'c')})}}
+  for(const r of Object.values(S.rounds)){const c=S.courses[r.courseId];if(!c)continue;for(const [hn,hd] of Object.entries(r.holes||{})){const n=+hn;if(!c.holes[n-1])continue;const g=geo(c,n),w=walk(c,n,hd);(hd.shots||[]).forEach((sh,i)=>{if(!sh.club||sh.club==='P'||sh.est||sh.kind||sh.lie==='OB'||sh.lie==='Penalty')return;const dd=g.d(w.starts[i],sh);if(dd)add(sh.club,dd,'c')})}}
   for(const ss of Object.values(S.range||{}))for(const x of ss.shots||[])if(x.club&&x.d>0)add(x.club,x.d,'r');return m}
 function renderCaddy(){const m=clubData(),man=S.settings.man||{},A=clubAvgs();const ed=ui.cEdit;
   const rows=CLUBS.filter(k=>k!=='P').map(k=>{const o=m[k],all=o?[...o.c,...o.r]:[];const mb=manBlend(k);const a=mb?mb.d:all.length?all.reduce((x,y)=>x+y,0)/all.length:null;
@@ -838,7 +839,7 @@ function renderStats(){
     rs.filter(r=>r.courseId===pc.id).forEach(r=>{const hd=r.holes?.[n];if(!hd||!hd.shots)return;const w=walk(pc,n,hd);hd.shots.forEach((s,i)=>{lines.push({a:w.starts[i],b:s,c:'#fff',w:1,op:.35});dots.push({x:s.x,y:s.y,c:LIEC[s.lie],r:6,sw:1.2,op:.9})})});
     h+=`<div class="card"><div class="row"><h3 class="grow">Shot pattern, ${esc(pc.name)}</h3><label>Hole<select id="st-hole">${pc.holes.map((x,i)=>`<option value="${i+1}"${i+1===n?' selected':''}>${i+1} · par ${x.par}</option>`).join('')}</select></label></div><div class="map">${mapSVG(pc,n,{lines,dots,extra:dots})}</div></div>`}
   h+='</div>';
-  {const D={L:0,S:0,R:0},K={chunk:0,thin:0,top:0,flush:0},BY={};let nd=0,nk=0;for(const r of rs)for(const hd of Object.values(r.holes||{}))for(const sh of hd.shots||[]){if(!sh.dir&&!sh.strike)continue;const o=BY[sh.club]=BY[sh.club]||{D:{L:0,S:0,R:0},K:{chunk:0,thin:0,top:0,flush:0}};if(sh.dir){D[sh.dir]++;o.D[sh.dir]++;nd++}if(sh.strike){K[sh.strike]++;o.K[sh.strike]++;nk++}}
+  {const D={L:0,S:0,R:0},K={chunk:0,thin:0,top:0,flush:0},BY={};let nd=0,nk=0;for(const r of rs)for(const hd of Object.values(r.holes||{}))for(const sh of hd.shots||[]){if(sh.kind||(!sh.dir&&!sh.strike))continue;const o=BY[sh.club]=BY[sh.club]||{D:{L:0,S:0,R:0},K:{chunk:0,thin:0,top:0,flush:0}};if(sh.dir){D[sh.dir]++;o.D[sh.dir]++;nd++}if(sh.strike){K[sh.strike]++;o.K[sh.strike]++;nk++}}
   if(nd||nk){const bar=(o,L,cols)=>{const n=Object.values(o).reduce((a,b)=>a+b,0);return n?`<div class="stack3">${L.map(([k,l],i)=>o[k]?`<div style="flex:${o[k]};background:${cols[i]}">${l} ${Math.round(o[k]/n*100)}%</div>`:'').join('')}</div><p class="mut" style="margin:4px 0 12px">${n} shot${n===1?'':'s'}</p>`:''};
     const line=k=>{const o=BY[k],nD=o.D.L+o.D.S+o.D.R,nK=Object.values(o.K).reduce((a,b)=>a+b,0);const pc=(v,n)=>Math.round(v/n*100)+'%';return`<tr><td>${esc(CLUBN[k]||k||'Club?')}</td><td>${nD?pc(o.D.L,nD):'–'}</td><td>${nD?pc(o.D.S,nD):'–'}</td><td>${nD?pc(o.D.R,nD):'–'}</td><td>${nK?pc(o.K.flush,nK):'–'}</td><td>${nK?pc(nK-o.K.flush,nK):'–'}</td></tr>`};
     const ks=[...CLUBS,...Object.keys(BY).filter(k=>!CLUBS.includes(k))].filter(k=>BY[k]);
@@ -902,7 +903,7 @@ document.addEventListener('click',async ev=>{
   case'closeRound':ui.roundId=null;ui.pending=null;ui.edit=null;render();return;
   case'armDel':ui.delArm=b.dataset.id||null;render();return;
   case'delRound':remove(b.dataset.id);ui.delArm=null;render();return;
-  case'hole':scrollTo(0,0);ui.hole=+b.dataset.n;ui.sdir=null;ui.sstr=null;ui.voice=null;ui.target=null;ui.aim=false;ui.qs=null;ui.green=null;ui.zoom=null;ui.pending=null;ui.edit=null;ui.club=null;render();return;
+  case'hole':scrollTo(0,0);ui.hole=+b.dataset.n;ui.sdir=null;ui.sstr=null;ui.skind=null;ui.voice=null;ui.target=null;ui.aim=false;ui.qs=null;ui.green=null;ui.zoom=null;ui.pending=null;ui.edit=null;ui.club=null;render();return;
   case'club':ui.clubSet=true;if(ui.edit!=null){hd.shots[ui.edit].club=b.dataset.k;put('round',r)}else ui.club=b.dataset.k;render();return;
   case'lie':{if(ui.edit!=null){hd.shots[ui.edit].lie=b.dataset.k;put('round',r);render();return}
     const L=b.dataset.k;const pin=pinOf(c,ui.hole);
@@ -911,7 +912,7 @@ document.addEventListener('click',async ev=>{
     const p=L==='Holed'?{x:pin.x,y:pin.y}:ui.pending;
     if(!ui.club){const w0=walk(c,ui.hole,hd);ui.club=guessClub(geo(c,ui.hole).d(w0.cur,p),hd.shots.length===0,c.holes[ui.hole-1].par,w0.lie)}
     {const fi=feelFor(ui.club)?feelNow():{};hd.shots.push(est?{x:p.x,y:p.y,club:ui.club,lie:L,est:1,...fi,t:Date.now()}:{x:p.x,y:p.y,club:ui.club,lie:L,...fi,t:Date.now()})}if(L==='Holed'){hd.done=true;hd.putts=0}
-    ui.pending=null;ui.club=null;ui.clubSet=false;ui.target=null;ui.sdir=null;ui.sstr=null;put('round',r);render();if(!ui.zoom)scrollTo({top:0,behavior:'smooth'});return}
+    ui.pending=null;ui.club=null;ui.clubSet=false;ui.target=null;ui.sdir=null;ui.sstr=null;ui.skind=null;put('round',r);render();if(!ui.zoom)scrollTo({top:0,behavior:'smooth'});return}
   case'gdir':ui.green.dir=b.dataset.k;if(b.dataset.k==='C'&&ui.green.d==null)ui.green.d=unit()==='yd'?1:1;render();return;
   case'zin':case'zout':case'zfit':{const svg=$('pmap')?.querySelector('svg');if(a==='zfit'||!svg)ui.zoom=null;else zoomTo(svg,a==='zin'?1/1.7:1.7);render();return}
   case'nudge':{setShotDist(c,ui.hole,hd,(curShotDist(c,ui.hole,hd)??0)+toM(+b.dataset.k));return}
@@ -940,7 +941,7 @@ document.addEventListener('click',async ev=>{
   case'cDelArm':ui.cDel=b.dataset.k;render();return;
   case'cDel':{const k=b.dataset.k;if(k==='P')return;S.settings.bag=CLUBS.filter(x=>x!==k);ui.cEdit=null;ui.cDel=null;put('settings',S.settings);toast(CLUBN[k]+' removed');render();return}
   case'cClear':{const k=b.dataset.k;if(S.settings.man)delete S.settings.man[k];put('settings',S.settings);render();return}
-  case'sdir':case'sstr':{const f=a==='sdir'?'dir':'strike',v=b.dataset.k;if(ui.edit!=null&&hd){const sh=hd.shots[ui.edit];if(sh[f]===v)delete sh[f];else sh[f]=v;put('round',r)}else{const u=a==='sdir'?'sdir':'sstr';ui[u]=ui[u]===v?null:v}render();return}
+  case'sdir':case'sstr':case'skind':{const f={sdir:'dir',sstr:'strike',skind:'kind'}[a],v=b.dataset.k;if(ui.edit!=null&&hd){const sh=hd.shots[ui.edit];if(sh[f]===v)delete sh[f];else sh[f]=v;put('round',r)}else{const u=a;ui[u]=ui[u]===v?null:v}render();return}
   case'rgClub':ui.rgClub=b.dataset.k;ui.rgDel=null;render();return;
   case'rgDel':{const i=+b.dataset.i,id='rg-'+today(),ss=S.range[id];if(!ss)return;if(ui.rgDel===i){ss.shots.splice(i,1);ui.rgDel=null;put('range',ss)}else ui.rgDel=i;render();return}
   case'voice':ui.voice={n:ui.hole,text:''};ui.pending=null;render();setTimeout(()=>{if(SR&&!ui.voice?.srFail)startRec();else $('vtext')?.focus()},50);return;
