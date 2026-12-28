@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="claude:search" content="BagMan, a golf shot tracker for the phone. Pick a course, then tap a drawn hole map to log where each shot lands, with front, centre and back green distances, a target marker, club suggestions and Stableford points. A stats page shows handicap index, scoring trend and strengths and weaknesses. Similar to golf GPS and stat-tracking apps.">
 <title>BagMan</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 :root{color-scheme:light;--bg:#f2f6f1;--card:#ffffff;--ink:#13201a;--mut:#5a6a60;--line:#dfe7de;--g:#1d4a2a;--g2:#2f7a3f;--acc:#e2412b;--chip:#eef4ec}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -119,7 +120,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 40px}footer .status{color:v
 .hbar .hhead{margin-bottom:6px}
 .hhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin-bottom:12px}
 .hnum{width:52px;height:52px;border-radius:14px;background:var(--g);color:#fff;display:grid;place-items:center;font:700 28px "Barlow Semi Condensed",sans-serif}
-.hmeta b{display:block;font-size:16px}.hlen input{width:62px;min-height:30px;padding:2px 6px;font-size:14px;border-radius:8px;text-align:center}.hlen input.moved{border-color:var(--acc);color:var(--acc);font-weight:700}.lnk{background:none;border:0;color:var(--g2);text-decoration:underline;font-size:13px;padding:0 2px;cursor:pointer}.hmeta span{font-size:14px;color:var(--mut)}
+.hmeta b{display:block;font-size:16px}.hlen input{width:62px;min-height:30px;padding:2px 6px;font-size:16px;border-radius:8px;text-align:center}.hlen input.moved{border-color:var(--acc);color:var(--acc);font-weight:700}.lnk{background:none;border:0;color:var(--g2);text-decoration:underline;font-size:13px;padding:0 2px;cursor:pointer}.hmeta span{font-size:14px;color:var(--mut)}
 .hdist{text-align:right}.hdist b{display:block;font:700 34px/1 "Barlow Semi Condensed",sans-serif}.hdist span{font-size:13px;color:var(--mut)}
 .step{font-weight:600;margin:4px 0 10px}
 .chips.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}
@@ -774,7 +775,7 @@ function gestures(svg,onTap){const P=new Map();let B=null,moved=false,multi=fals
       const full=(ui.zoom&&ui.zoom.full)||svg.dataset.full.split(',').map(Number);let u1=B.u*d0/d1;u1=Math.min(full[2]/B.r.width,Math.max(full[2]/B.r.width/12,u1));const sx=B.x+(m0.x-B.r.left)*B.u,sy=B.y+(m0.y-B.r.top)*B.u;
       const vb=[sx-(m1.x-B.r.left)*u1,sy-(m1.y-B.r.top)*u1,B.r.width*u1,B.r.height*u1];ui.zoom={vb,full};svg.setAttribute('viewBox',vb.join(' '))}});
   const end=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);if(P.size){snap();return}PTR=0;
-    if(!moved&&!multi&&e.type==='pointerup'){onTap(e);return}if(ui.zoom&&ui.zoom.vb[2]>=ui.zoom.full[2]*0.98)ui.zoom=null;render()};
+    if(!moved&&!multi&&e.type==='pointerup'){const now=Date.now(),L=gestures.lt;if(L&&L.svg===svg&&now-L.t<320&&Math.hypot(e.clientX-L.x,e.clientY-L.y)<40){clearTimeout(gestures.tt);gestures.lt=null;const r=svg.getBoundingClientRect(),v=svg.viewBox.baseVal,u=v.width/r.width,full=(ui.zoom&&ui.zoom.full)||svg.dataset.full.split(',').map(Number);if(v.width<=full[2]/12*1.01)ui.zoom=null;else zoomTo(svg,.5,v.x+(e.clientX-r.left)*u,v.y+(e.clientY-r.top)*u);render();return}const ev={clientX:e.clientX,clientY:e.clientY,target:e.target,pointerId:e.pointerId,preventDefault(){},stopPropagation(){}};gestures.lt={t:now,x:e.clientX,y:e.clientY,svg};clearTimeout(gestures.tt);gestures.tt=setTimeout(()=>{gestures.lt=null;if(svg.isConnected)onTap(ev)},260);return}if(ui.zoom&&ui.zoom.vb[2]>=ui.zoom.full[2]*0.98)ui.zoom=null;render()};
   svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
   svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect(),v=svg.viewBox.baseVal,u=v.width/r.width;zoomTo(svg,e.deltaY<0?1/1.25:1.25,v.x+(e.clientX-r.left)*u,v.y+(e.clientY-r.top)*u);clearTimeout(gestures.t);gestures.t=setTimeout(render,250)},{passive:false})}
 function clubChips(sel){return`<div class="chips grid" aria-label="Club">${CLUBS.map(k=>`<button class="chip" data-act="club" data-k="${k}" aria-pressed="${sel===k}" title="${CLUBN[k]}">${k}</button>`).join('')}</div>`}
@@ -1147,6 +1148,7 @@ for(const c of Object.values(S.courses)){const l=c.lib&&LIBRARY.find(x=>x.key===
 for(const c of Object.values(S.courses))if(c.demo&&c.holes.some(h=>!h.si)){[7,3,15,11,1,9,17,5,13,8,16,2,12,4,10,18,6,14].slice(0,c.holes.length).forEach((v,i)=>{if(!c.holes[i].si)c.holes[i].si=v});put('course',c)}
 for(const c of Object.values(S.courses)){if(!c.lib||(c.libv||1)>=2)continue;const l=LIBRARY.find(x=>x.key===c.lib);if(!l)continue;try{const d=await (await fetch(l.file)).json();c.holes.forEach((h,i)=>{const o=d.holes[i];if(!o)return;if(h.si==null)h.si=o.si;if(!c.lenEdited)h.len=o.len});c.libv=2;put('course',c)}catch(e){}}
 for(const c of Object.values(S.courses)){if(!c.lib||c.holes.every(h=>h.geo))continue;const l=LIBRARY.find(x=>x.key===c.lib);if(!l)continue;try{const d=await (await fetch(l.file)).json();let k=0;c.holes.forEach((h,i)=>{const o=d.holes[i];if(o&&o.geo&&!h.geo&&h.tee&&o.tee&&Math.abs(h.tee.x-o.tee.x)<1e-3&&Math.abs(h.tee.y-o.tee.y)<1e-3&&Math.abs((h.mpp||0)-(o.mpp||0))<1e-3){h.geo=o.geo;k++}});if(k)put('course',c)}catch(e){}}for(const t of Object.values(S.courses))if(t.twin&&S.courses[t.twin])twinOf(S.courses[t.twin]);render()}
+for(const ev of['gesturestart','gesturechange'])document.addEventListener(ev,e=>{if(!e.target.closest||!e.target.closest('.stage,.map'))e.preventDefault()},{passive:false});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
