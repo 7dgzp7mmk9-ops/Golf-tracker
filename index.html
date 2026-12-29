@@ -375,7 +375,7 @@ function drawSVG(h){const sh=h.draw.shapes||[];let s='<rect x="-2000" y="-2000" 
   if(h.tee&&!sh.some(q=>q.t==='tee'))s+=`<rect x="${h.tee.x*400-18}" y="${h.tee.y*700-12}" width="36" height="24" rx="4" fill="${DRAWC.tee}"/>`;
   return s}
 function canvas(c,n){const h=c.holes[n-1];
-  if(h.draw)return{w:400,h:700,draw:drawSVG(h),kind:'draw'};
+  if(h.draw)return{w:400,h:700,get draw(){return drawSVG(h)},kind:'draw'};
   if(h.img)return{w:h.imgW,h:h.imgH,href:imgUrl(h.img),kind:'own'};
   if(c.map)return{w:c.mapW,h:c.mapH,href:imgUrl(c.map),kind:'shared'};
   return{w:400,h:700,gen:gen(n,h.par),kind:'gen'}}
