@@ -149,7 +149,7 @@ table.cmp td:first-child{color:var(--mut)}
 .clubpill{position:absolute;left:10px;bottom:10px;background:rgba(19,32,26,.88);color:#fff;border-radius:10px;padding:6px 11px;font-weight:700;font-size:15px;pointer-events:none}
 .zbtns button[aria-pressed=true]{background:#f5b400}
 .zbtns button.gps[aria-pressed=true]{background:#1e88e5;color:#fff}
-.zbtns button.sat,.zbtns button.plan{font-size:13px}.zbtns button.plan[aria-pressed=true]{background:#2ee6a6;color:#07130d}.pill.pp{font-size:15px;padding:5px 8px;background:rgba(17,17,17,.75);transform:translate(-8px,-50%);padding-left:22px}.pill.pp::before{content:"";position:absolute;left:3px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #111}.zbtns button.sat[aria-pressed=true]{background:#13201a;color:#fff}.satcr{position:absolute;right:6px;bottom:2px;font-size:9px;color:#fff;opacity:.8;pointer-events:none}
+.zbtns button.sat,.zbtns button.plan{font-size:13px}.zbtns button.plan[aria-pressed=true]{background:#2ee6a6;color:#07130d}.tgt.sm{width:40px;height:40px;opacity:.9}.zbtns button.sat[aria-pressed=true]{background:#13201a;color:#fff}.satcr{position:absolute;right:6px;bottom:2px;font-size:9px;color:#fff;opacity:.8;pointer-events:none}
 .vbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--g2);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}.steprow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .vbox{background:var(--chip);border-radius:14px;padding:10px;margin:4px 0 12px}.vrow{display:flex;gap:8px}.vrow input{flex:1;font-size:16px;min-height:48px}.vmic{width:48px;height:48px;border-radius:12px;border:0;background:var(--g2);color:#fff;display:grid;place-items:center;cursor:pointer}.vmic.on{background:var(--acc);animation:vp 1s infinite alternate}@keyframes vp{to{opacity:.6}}@media(prefers-reduced-motion:reduce){.vmic.on{animation:none}}.vlist{margin:10px 0 0;padding-left:22px;display:grid;gap:4px;font-weight:600}
 .herebtn{position:absolute;right:10px;bottom:16px;border:0;border-radius:12px;background:#1e88e5;color:#fff;font:700 16px Inter,sans-serif;padding:12px 16px;box-shadow:0 2px 6px #0005;cursor:pointer}
@@ -446,8 +446,21 @@ function pickClub(d,m,allowD,lie){if(!(d>0))return null;if(lie==='Bunker'&&d<60&
   const maxR=Math.max(0,...ks.filter(k=>k!=='D').map(k=>a[k]));const ok=ks.filter(k=>a[k]<=d-30&&d-a[k]<=(m-1)*maxR+10);
   if(!ok.length){const lay=ks.filter(k=>a[k]<=d-30);return lay.length?lay.reduce((b,k)=>a[k]>a[b]?k:b,lay[0]):near(ks)}
   return ok.reduce((b,k)=>cf[k]+.25*a[k]>cf[b]+.25*a[b]?k:b,ok[0])}
-function planLegs(c,n,from,m,allowD,lie){const pin=pinOf(c,n),g=geo(c,n),a=planCache().a,out=[];if(!from||from.x==null||!pin||!g.s)return out;let p=from,D=g.d(from,pin);m=Math.max(1,m);for(let i=0;i<Math.min(m,4)&&D>25;i++){const k=pickClub(D,m-i,allowD&&i===0,i===0?lie:null);if(!k)break;const st=Math.min(a[k],D),f=st/D,q={x:p.x+(pin.x-p.x)*f,y:p.y+(pin.y-p.y)*f};out.push({k,q,st,at:st>=D-1});p=q;D=g.d(p,pin)}return out}
-function planRest(c,n,T,r,hd){return planLegs(c,n,T,shotsToGreen(c,n,r)-((hd&&hd.shots)||[]).length-1,false,null)}
+function bestCombo(D,m,allowD,lie){const {a,cf}=planCache();if(!(D>0))return null;const ks=CLUBS.filter(k=>k!=='P'&&a[k]>0);if(!ks.length)return null;let best=null,bs=-1e9;m=Math.max(1,Math.min(m,4));
+  const appr=(R)=>{const tol=Math.max(10,R*.08);let b=null;for(const k of ks){if(k==='D')continue;if(Math.abs(a[k]-R)<=tol&&(!b||cf[k]>cf[b]||(cf[k]===cf[b]&&Math.abs(a[k]-R)<Math.abs(a[b]-R))))b=k}return b};
+  const rec=(seq,S,csum)=>{const R=D-S;const L=seq.length;
+    if(L===0&&lie==='Bunker'&&D<60&&a.SW){if(D<60){const sc=cf.SW;if(sc>bs){bs=sc;best=['SW']}}}
+    const ap=L===0&&allowD&&a.D&&Math.abs(a.D-R)<=Math.max(10,R*.08)&&(!appr(R)||cf.D>cf[appr(R)])?'D':appr(R);
+    if(ap){const sc=(csum+cf[ap])/(L+1)-.1*R;if(sc>bs){bs=sc;best=[...seq,ap]}}
+    if(L+1>=m)return;for(const k of ks){if(k==='D'&&!(allowD&&L===0))continue;if(S+a[k]>D-30)continue;rec([...seq,k],S+a[k],csum+cf[k])}};
+  rec([],0,0);return best}
+function planLegs(c,n,from,m,allowD,lie,wp){const pin=pinOf(c,n),g=geo(c,n),a=planCache().a,out=[];if(!from||from.x==null||!pin||!g.s)return out;let p=from,D=g.d(from,pin);m=Math.max(1,m);
+  for(let i=0;i<Math.min(m,4)&&D>25;i++){const rem=m-i,w=wp&&wp[i];
+    if(w&&rem>1){const d=g.d(p,w);const k=pickClub(d,1,allowD&&i===0,null);out.push({k,q:w,st:d,at:false,man:1});p=w;D=g.d(p,pin);continue}
+    let combo=bestCombo(D,rem,allowD&&i===0,i===0?lie:null);let k=combo&&combo[0];if(!k)k=pickClub(D,rem,allowD&&i===0,i===0?lie:null);if(!k)break;
+    const last=!combo||combo.length===1||rem===1;const st=last?D:Math.min(a[k],D),f=st/D,q={x:p.x+(pin.x-p.x)*f,y:p.y+(pin.y-p.y)*f};out.push({k,q,st,at:last||st>=D-1});if(last)break;p=q;D=g.d(p,pin)}return out}
+function wpsFor(n,r,hd){const w=ui.wps;return w&&w.n===n&&w.r===r.id&&w.k===((hd&&hd.shots)||[]).length?w.pts:null}
+function planRest(c,n,T,r,hd){return planLegs(c,n,T,shotsToGreen(c,n,r)-((hd&&hd.shots)||[]).length-1,false,null,wpsFor(n,r,hd))}
 const mD=d=>d==null||isNaN(d)?'–':Math.round(fromM(d))+unit();
 const CHEV='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6l5 5 5-5"/></svg>';
 const FLAG='<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M5 18V3h10l-2 3.5 2 3.5H5"/></svg>';
@@ -457,10 +470,10 @@ let OV=null;
 function placeOvl(){if(!OV||!OV.svg.isConnected)return;const {svg,g,src,T,pin}=OV,$o=id=>document.getElementById(id);const pos=(e,q)=>{if(!e)return;if(!q){e.hidden=true;return}e.hidden=false;e.style.left=q.x+'px';e.style.top=q.y+'px'};
   const P=pin&&scrP(svg,pin),S2=src&&src.x!=null?scrP(svg,src):null,Tq=T?scrP(svg,T):null,near=T&&g.d(T,pin)<4;
   pos($o('ov-src'),OV.showSrc?S2:null);pos($o('ov-flag'),OV.live&&!near?P:null);pos($o('ov-tgt'),Tq);
-  const l1=svg.querySelector('#tl1'),l2=svg.querySelector('#tl2');if(l1&&S2&&Tq){l1.setAttribute('x1',S2.sx);l1.setAttribute('y1',S2.sy);l1.setAttribute('x2',Tq.sx);l1.setAttribute('y2',Tq.sy)}if(l2&&Tq&&P){l2.setAttribute('x1',Tq.sx);l2.setAttribute('y1',Tq.sy);l2.setAttribute('x2',P.sx);l2.setAttribute('y2',P.sy);l2.style.display=near?'none':''}
-  const pl=OV.plan||[];document.querySelectorAll('.ovl .pp').forEach((e,i)=>{const z=pl[i];if(!z||z.at){pos(e,null);return}e.textContent=CLUBN[z.k];pos(e,scrP(svg,z.q))});
+  const l1=svg.querySelector('#tl1'),l2=svg.querySelector('#tl2');if(l1&&S2&&Tq){l1.setAttribute('x1',S2.sx);l1.setAttribute('y1',S2.sy);l1.setAttribute('x2',Tq.sx);l1.setAttribute('y2',Tq.sy)}const pl=OV.plan||[],way=pl.filter(z=>!z.at),WQ=way.map(z=>scrP(svg,z.q));if(l2&&Tq&&P){l2.setAttribute('points',[Tq,...WQ,P].map(q=>q.sx+','+q.sy).join(' '));l2.style.display=near?'none':''}
+  const lab=z=>mD(z.st)+(OV.planOn&&z.k?' · '+CLUBN[z.k]:'');const chain=[Tq,...WQ,P];document.querySelectorAll('.ovl .tgt.sm').forEach((e,i)=>pos(e,WQ[i]||null));document.querySelectorAll('.ovl .pp').forEach((e,i)=>{const z=pl[i+1],A=chain[i+1],B=chain[i+2];if(!z||!A||!B||near){pos(e,null);return}e.textContent=lab(z);pos(e,{x:(A.x+B.x)/2,y:(A.y+B.y)/2})});
   const p1=$o('ov-p1'),p2=$o('ov-p2');if(T&&S2){p1.textContent=mD(g.d(src,T))+(OV.planOn&&OV.k1?' · '+CLUBN[OV.k1]:'');pos(p1,{x:(S2.x+Tq.x)/2,y:(S2.y+Tq.y)/2+(near?0:0)})}else pos(p1,null);
-  if(T&&!near){p2.textContent=mD(g.d(T,pin))+(OV.planOn&&pl[0]?' · '+CLUBN[pl[0].k]:'');pos(p2,{x:(Tq.x+P.x)/2,y:(Tq.y+P.y)/2})}else pos(p2,null)}
+  if(T&&!near){const z=pl[0],B=WQ[0]||P;p2.textContent=z?lab(z):mD(g.d(T,pin));pos(p2,{x:(Tq.x+B.x)/2,y:(Tq.y+B.y)/2})}else pos(p2,null)}
 const SATON=h=>!!(ui.sat&&!ui.satFail&&canSat()&&h&&h.geo);
 function fitStage(svg,a,b){const r=svg.getBoundingClientRect();if(!r.width||!r.height)return;if(ui.zoom){fitAspect(svg);return}const W=r.width,H=r.height,A=scrP(svg,a),B=scrP(svg,b);
   const pf=Math.max(.2,165/H),tf=1-Math.max(.08,48/H),u=Math.max(Math.abs(A.sy-B.sy),20)/((tf-pf)*H),mx=(A.sx+B.sx)/2;const vb=[mx-.4*W*u,Math.min(A.sy,B.sy)-pf*H*u,W*u,H*u];svg.setAttribute('viewBox',vb.map(v=>v.toFixed(2)).join(' '));svg.dataset.full=vb.join(',')}
@@ -655,7 +668,7 @@ function mapSVG(c,n,o={}){
   }
   for(const L of o.lines||[]){if(!L.a||!L.b||L.a.x==null)continue;const A=R(L.a),B=R(L.b);if(L.cv){s+=`<path d="${curveD(A,B,L.cv)}" fill="none" stroke="${L.c||'#fff'}" stroke-width="${(L.w||2.2)*k}" stroke-dasharray="${L.dash?6*k:''}" stroke-linecap="round" opacity="${L.op||1}"/>`;continue}s+=`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${L.c||'#fff'}" stroke-width="${(L.w||2.2)*k}" stroke-dasharray="${L.dash?6*k:''}" opacity="${L.op||1}"/>`}
   for(const D of o.dots||[]){const A=R(D);s+=`<circle cx="${A.x}" cy="${A.y}" r="${(D.r||9)*k}" fill="${D.c}" stroke="${D.ring||'#fff'}" stroke-width="${(D.sw||1.8)*k}" opacity="${D.op||1}"/>`;if(D.t)s+=`<text x="${A.x}" y="${A.y+4.5*k}" text-anchor="middle" font-size="${12*k}" font-weight="700" fill="${D.tc||'#fff'}" font-family="Inter">${esc(D.t)}</text>`}
-  if(o.tl&&o.tl.a&&o.tl.a.x!=null&&o.tl.t){const A=R(o.tl.a),B=R(o.tl.t),C=R(o.tl.p);s+=`<line id="tl1" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#fff" stroke-width="${2.2*k}"/><line id="tl2" x1="${B.x}" y1="${B.y}" x2="${C.x}" y2="${C.y}" stroke="#fff" stroke-width="${2.2*k}"/>`}
+  if(o.tl&&o.tl.a&&o.tl.a.x!=null&&o.tl.t){const A=R(o.tl.a),B=R(o.tl.t),C=R(o.tl.p);s+=`<line id="tl1" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#fff" stroke-width="${2.2*k}"/><polyline id="tl2" points="${B.x},${B.y} ${C.x},${C.y}" fill="none" stroke="#fff" stroke-width="${2.2*k}"/>`}
   if(o.tee&&o.tee!==teeOf(c,n)&&!o.clean){const A=R(o.tee),mv=o.tee.moved;s+=`<rect x="${A.x-(mv?14:11)*k}" y="${A.y-(mv?9:7)*k}" width="${(mv?28:22)*k}" height="${(mv?18:14)*k}" rx="${4*k}" fill="#fff" stroke="${mv?'#e2412b':'#13201a'}" stroke-width="${(mv?2:1.4)*k}"/>`}
   if(o.ylines&&t&&p){const sc=scaleOf(c,n);if(sc){const T=P(t),Q=P(p),L=Math.hypot(Q.x-T.x,Q.y-T.y),ux=(Q.x-T.x)/L,uy=(Q.y-T.y)/L,rx=-uy,ry=ux,half=32/sc,step=unit()==='yd'?50*0.9144:50;
     for(let i=1;i*step<L*sc-12;i++){const d=i*step,cx=T.x+ux*d/sc,cy=T.y+uy*d/sc;const A=rot({x:cx-rx*half,y:cy-ry*half}),B=rot({x:cx+rx*half,y:cy+ry*half});
@@ -739,7 +752,7 @@ function renderPlay(){
   const toG=live?(FC?FC.c:toPinNow):(hd.len>0?hd.len:h.len);
   el.innerHTML=`<div class="rtop"><button class="back" data-act="closeRound" aria-label="All rounds">‹</button><h2>${esc(c.name)}</h2><input type="number" id="r-hcp" step="1" min="-10" max="54" value="${r.hcp??''}" placeholder="Hcp" aria-label="Playing handicap"></div>
   <div class="stage" id="pmap">${mapSVG(c,n,{tee,lines,dots,pending:ui.pending,extra,ylines:true,clean:live,tl:T?{a:src,t:T,p:pin}:null,sat:SATON(h),zoomvb:ui.zoom&&ui.zoom.vb,fullw:ui.zoom&&ui.zoom.full&&ui.zoom.full[2]})}
-  <div class="ovl"><div class="mk src" id="ov-src" hidden></div><div class="mk flag" id="ov-flag" hidden>${FLAG}</div><div class="pill p2" id="ov-p2" hidden></div><div class="pill" id="ov-p1" hidden></div>${[0,1,2].map(i=>`<div class="pill pp" hidden></div>`).join('')}<div class="tgt" id="ov-tgt" hidden role="slider" aria-label="Target">${TGT}</div></div>
+  <div class="ovl"><div class="mk src" id="ov-src" hidden></div><div class="mk flag" id="ov-flag" hidden>${FLAG}</div><div class="pill p2" id="ov-p2" hidden></div><div class="pill" id="ov-p1" hidden></div>${[0,1,2].map(i=>`<div class="pill p2 pp" hidden></div>`).join('')}${[0,1,2].map(i=>`<div class="tgt sm" data-w="${i}" hidden role="slider" aria-label="Next target">${TGT}</div>`).join('')}<div class="tgt" id="ov-tgt" hidden role="slider" aria-label="Target">${TGT}</div></div>
   <div class="hcard"><label class="hs" aria-label="Choose hole">${n}${CHEV}<select class="hsel">${hopts}</select></label><div class="k"><span>To Green</span><b>${mD(toG)}</b></div><div class="k"><span>Par</span><b>${h.par}${so?`<small>(${h.par+so})</small>`:''}</b></div><div class="k"><span>Index</span><b>${h.si??'–'}</b></div></div>
   <div class="rside">${FC?`<div class="fcb"><div>${mD(FC.b)}</div><div class="c">${mD(FC.c)}</div><div>${mD(FC.f)}</div></div>`:''}${HZ.length?`<div class="hzc">${HZ.map(z=>`<div><span>${esc(z.l)}</span><b>${mD(z.d)}</b></div>`).join('')}</div>`:''}<div class="zbtns">${canSat()&&h.geo?`<button class="sat" data-act="sat" aria-pressed="${SATON(h)}" aria-label="${SATON(h)?'Show drawn map':'Show satellite'}">${SATON(h)?'Map':'Sat'}</button>`:''}${canGPS()?`<button class="gps" data-act="gps" aria-pressed="${GPS.on}" aria-label="${GPS.on?'Turn off live GPS':'Turn on live GPS'}">⌖</button>`:''}${live?`<button class="plan" data-act="plan" aria-pressed="${!!ui.planOn}" aria-label="${ui.planOn?'Hide the plan':'Show the plan'}">Plan</button>`:''}<button data-act="zin" aria-label="Zoom in">+</button><button data-act="zout" aria-label="Zoom out">−</button>${ui.zoom?`<button data-act="zfit" aria-label="Show whole hole">⤢</button>`:''}</div></div>
   ${cp}${gmsg?`<div class="gpsmsg">${esc(gmsg)}</div>`:''}${SATON(h)?'<span class="satcr">Imagery © Esri, Maxar, Earthstar Geographics</span>':''}${live2&&!ui.pending&&!ui.green?`<button class="herebtn" data-act="here"><span>Log shot here</span>${w.cur?`<b>${fmtD(g.d(w.cur,me))}</b>`:''}</button>`:''}</div>
@@ -760,7 +773,10 @@ function renderPlay(){
   new MutationObserver(placeOvl).observe(svg,{attributes:true,attributeFilter:['viewBox']});placeOvl();
   const tg=el.querySelector('#ov-tgt');if(tg&&T){let drag=false;tg.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();drag=true;try{tg.setPointerCapture(e.pointerId)}catch(_){}});
     tg.addEventListener('pointermove',e=>{if(!drag)return;const q=svgPoint(svg,e);ui.target={x:q.x,y:q.y,n,r:r.id,k:shots.length};OV.T=ui.target;if(ui.planOn){OV.plan=planRest(c,n,OV.T,r,hd);OV.k1=pickClub(g.d(src,OV.T),1,!shots.length,w.lie)}placeOvl()});
-    const up=()=>{if(!drag)return;drag=false;render()};tg.addEventListener('pointerup',up);tg.addEventListener('pointercancel',up)}
+    const up=()=>{if(!drag)return;drag=false;render()};tg.addEventListener('pointerup',up);tg.addEventListener('pointercancel',up)
+    el.querySelectorAll('.ovl .tgt.sm').forEach(sb=>{let dr=false;const i=+sb.dataset.w;sb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();dr=true;try{sb.setPointerCapture(e.pointerId)}catch(_){}});
+      sb.addEventListener('pointermove',e=>{if(!dr)return;const q=svgPoint(svg,e);let w=wpsFor(n,r,hd);if(!w){w=[];ui.wps={n,r:r.id,k:shots.length,pts:w}}const way=(OV.plan||[]).filter(z=>!z.at);for(let j=0;j<i;j++)if(!w[j]&&way[j])w[j]={x:way[j].q.x,y:way[j].q.y};w[i]={x:q.x,y:q.y};OV.plan=planRest(c,n,OV.T,r,hd);placeOvl()});
+      const u2=()=>{if(!dr)return;dr=false;render()};sb.addEventListener('pointerup',u2);sb.addEventListener('pointercancel',u2)})}
   if(ui.zoom&&ui.follow){ui.follow=false;const pc=svg.querySelector('#pend'),v=svg.viewBox.baseVal;if(pc){const x=+pc.getAttribute('cx'),y=+pc.getAttribute('cy');if(x<v.x+v.width*.1||x>v.x+v.width*.9||y<v.y+v.height*.1||y>v.y+v.height*.9){ui.zoom.vb=[x-v.width/2,y-v.height/2,v.width,v.height];svg.setAttribute('viewBox',ui.zoom.vb.join(' '))}}}
   gestures(svg,ev=>{if(!ready)return;const q=svgPoint(svg,ev);
     if(ui.edit!=null){const sh=hd.shots[ui.edit];sh.x=q.x;sh.y=q.y;delete sh.est;put('round',r);render();return}
@@ -1008,7 +1024,7 @@ document.addEventListener('click',async ev=>{
   case'closeRound':ui.roundId=null;ui.pending=null;ui.edit=null;render();return;
   case'armDel':ui.delArm=b.dataset.id||null;render();return;
   case'delRound':remove(b.dataset.id);ui.delArm=null;render();return;
-  case'hole':scrollTo(0,0);ui.hole=+b.dataset.n;ui.sdir=null;ui.sstr=null;ui.skind=null;ui.voice=null;ui.target=null;ui.aim=false;ui.qs=null;ui.green=null;ui.zoom=null;ui.pending=null;ui.edit=null;ui.club=null;render();return;
+  case'hole':scrollTo(0,0);ui.hole=+b.dataset.n;ui.wps=null;ui.sdir=null;ui.sstr=null;ui.skind=null;ui.voice=null;ui.target=null;ui.aim=false;ui.qs=null;ui.green=null;ui.zoom=null;ui.pending=null;ui.edit=null;ui.club=null;render();return;
   case'club':ui.clubSet=true;if(ui.edit!=null){hd.shots[ui.edit].club=b.dataset.k;put('round',r)}else ui.club=b.dataset.k;render();return;
   case'lie':{if(ui.edit!=null){hd.shots[ui.edit].lie=b.dataset.k;put('round',r);render();return}
     const L=b.dataset.k;if(!L)return;ui.plie=null;const pin=pinOf(c,ui.hole);
@@ -1043,7 +1059,7 @@ document.addEventListener('click',async ev=>{
   case'plie':ui.plie=ui.plie===b.dataset.k?null:b.dataset.k;render();return;
   case'pastDel':S.settings.past=(S.settings.past||[]).filter(x=>x.id!==b.dataset.id);put('settings',S.settings);render();return;
   case'cancelPend':ui.plie=null;ui.pending=null;ui.club=null;ui.clubSet=false;render();return;
-  case'plan':ui.planOn=!ui.planOn;S.settings.planOn=ui.planOn;put('settings',S.settings);if(ui.target&&ui.target.n===ui.hole)ui.target=null;render();return;
+  case'plan':ui.planOn=!ui.planOn;ui.wps=null;S.settings.planOn=ui.planOn;put('settings',S.settings);if(ui.target&&ui.target.n===ui.hole)ui.target=null;render();return;
   case'sat':ui.sat=!(ui.sat&&!ui.satFail);ui.satFail=false;render();return;
   case'here':{const me=GPS.pos&&llToCanvas(c,ui.hole,GPS.pos);if(!me)return;const w=walk(c,ui.hole,hd);ui.pending=me;ui.club=guessClub(geo(c,ui.hole).d(w.cur,me),hd.shots.length===0,c.holes[ui.hole-1].par,w.lie);ui.clubSet=false;render();return}
   case'cEdit':ui.cEdit=ui.cEdit===b.dataset.k?null:b.dataset.k;ui.cDel=null;render();return;
