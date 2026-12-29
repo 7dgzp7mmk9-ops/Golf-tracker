@@ -149,7 +149,7 @@ table.cmp td:first-child{color:var(--mut)}
 .clubpill{position:absolute;left:10px;bottom:10px;background:rgba(19,32,26,.88);color:#fff;border-radius:10px;padding:6px 11px;font-weight:700;font-size:15px;pointer-events:none}
 .zbtns button[aria-pressed=true]{background:#f5b400}
 .zbtns button.gps[aria-pressed=true]{background:#1e88e5;color:#fff}
-.zbtns button.sat,.zbtns button.plan{font-size:13px}.zbtns button.plan[aria-pressed=true]{background:#2ee6a6;color:#07130d}.tgt.sm{width:40px;height:40px;opacity:.9}.bkrow{justify-content:space-between;align-items:center;margin:2px 0 12px}.zbtns button.sat[aria-pressed=true]{background:#13201a;color:#fff}.satcr{position:absolute;right:6px;bottom:2px;font-size:9px;color:#fff;opacity:.8;pointer-events:none}
+.zbtns button.sat,.zbtns button.plan{font-size:13px}.zbtns button.plan[aria-pressed=true]{background:#2ee6a6;color:#07130d}.tgt.sm{width:40px;height:40px;opacity:.9}.sgl{display:grid;gap:10px}.sgr{display:grid;grid-template-columns:9em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:15px}.sgr>b{text-align:right}.sgt{height:18px;background:var(--chip);border-radius:5px;overflow:hidden}.sgt>div{height:100%;border-radius:5px}.bkrow{justify-content:space-between;align-items:center;margin:2px 0 12px}.zbtns button.sat[aria-pressed=true]{background:#13201a;color:#fff}.satcr{position:absolute;right:6px;bottom:2px;font-size:9px;color:#fff;opacity:.8;pointer-events:none}
 .vbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--g2);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}.steprow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .vbox{background:var(--chip);border-radius:14px;padding:10px;margin:4px 0 12px}.vrow{display:flex;gap:8px}.vrow input{flex:1;font-size:16px;min-height:48px}.vmic{width:48px;height:48px;border-radius:12px;border:0;background:var(--g2);color:#fff;display:grid;place-items:center;cursor:pointer}.vmic.on{background:var(--acc);animation:vp 1s infinite alternate}@keyframes vp{to{opacity:.6}}@media(prefers-reduced-motion:reduce){.vmic.on{animation:none}}.vlist{margin:10px 0 0;padding-left:22px;display:grid;gap:4px;font-weight:600}
 .herebtn{position:absolute;right:10px;bottom:16px;border:0;border-radius:12px;background:#1e88e5;color:#fff;font:700 16px Inter,sans-serif;padding:12px 16px;box-shadow:0 2px 6px #0005;cursor:pointer}
@@ -900,6 +900,26 @@ function compute(rounds){
   return A}
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const pct=(a,b)=>b?Math.round(a/b*100):null;
+const SGT={tee:[[91,2.92],[110,2.99],[146,2.99],[165,3.05],[183,3.12],[201,3.17],[219,3.25],[238,3.45],[256,3.65],[274,3.71],[293,3.79],[311,3.86],[329,3.92],[347,3.96],[366,3.99],[384,4.02],[402,4.08],[421,4.17],[439,4.28],[457,4.41],[475,4.54],[494,4.65],[512,4.74],[530,4.79],[549,4.82]],
+ fw:[[0,2.0],[5,2.2],[9,2.3],[18,2.4],[37,2.6],[55,2.7],[73,2.75],[91,2.8],[110,2.85],[128,2.91],[146,2.98],[165,3.08],[183,3.19],[201,3.32],[219,3.45],[238,3.58],[256,3.69],[274,3.78],[320,3.98],[366,4.15],[457,4.5],[549,4.85]],
+ rough:[[0,2.15],[9,2.45],[18,2.59],[37,2.78],[55,2.91],[73,2.96],[91,3.02],[110,3.08],[128,3.15],[146,3.23],[165,3.31],[183,3.42],[201,3.53],[219,3.64],[238,3.74],[256,3.83],[274,3.9],[366,4.25],[549,4.95]],
+ sand:[[0,2.3],[9,2.43],[18,2.53],[37,2.82],[55,3.15],[73,3.24],[91,3.23],[110,3.21],[128,3.22],[146,3.28],[165,3.4],[183,3.55],[201,3.7],[219,3.84],[366,4.4],[549,5.0]],
+ putt:[[0,1],[0.6,1.01],[0.9,1.04],[1.2,1.13],[1.5,1.23],[1.8,1.34],[2.1,1.42],[2.4,1.5],[2.7,1.56],[3,1.61],[4.6,1.78],[6.1,1.87],[9.1,1.98],[12.2,2.06],[15.2,2.14],[18.3,2.21],[27.4,2.4],[40,2.6]]};
+function sgLook(t,d){const T=SGT[t];if(d<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(d<=T[i][0]){const [a,x]=T[i-1],[b,y]=T[i];return x+(y-x)*(d-a)/(b-a)}const [a,x]=T[T.length-2],[b,y]=T[T.length-1];return y+(y-x)*(d-b)/(b-a)}
+function sgE(lie,d,teePar){if(lie==='Holed')return 0;if(lie==='Green')return sgLook('putt',d);if(lie==='Tee')return teePar>3?sgLook('tee',d):sgLook('fw',d)-.05;if(lie==='Bunker')return sgLook('sand',d);if(lie==='Trees')return sgLook('rough',d)+.5;if(lie==='Rough L'||lie==='Rough R'||lie==='Penalty')return sgLook('rough',d);return sgLook('fw',d)}
+function strokesLost(rs){const T={tee:0,app:0,arg:0,putt:0},N={tee:0,app:0,arg:0,putt:0};let holes=0;
+  for(const r of rs){const c=S.courses[r.courseId];if(!c)continue;for(const [hn,hd] of Object.entries(r.holes||{})){const n=+hn,h=c.holes[n-1];if(!h||!hd.done||hd.manual!=null||hd.putts==null)continue;const sh=hd.shots||[];if(!sh.length||sh.some(x=>x.est||x.x==null))continue;const pin=pinOf(c,n),g=geo(c,n);if(!pin||!g.s)continue;
+    const w=walk(c,n,hd),last=sh[sh.length-1];if(last.lie!=='Green'&&last.lie!=='Holed')continue;if(last.lie==='Holed'&&hd.putts)continue;
+    const part={tee:0,app:0,arg:0,putt:0},cnt={tee:0,app:0,arg:0,putt:0};let ok=true;
+    sh.forEach((x,i)=>{const st=w.starts[i],d0=g.d(st,pin);if(d0==null){ok=false;return}const e0=sgE(st.lie,d0,h.par);let e1;
+      if(x.lie==='OB')e1=e0;else{const d1=x.lie==='Holed'?0:g.d(x,pin);e1=sgE(x.lie,d1,h.par)}
+      const pen=x.lie==='OB'||x.lie==='Penalty'?1:0,sg=e0-e1-1-pen;const cat=st.lie==='Tee'&&h.par>3?'tee':d0>45?'app':'arg';part[cat]+=sg;cnt[cat]++});
+    if(!ok)continue;if(last.lie==='Green'){part.putt+=sgE('Green',g.d(last,pin))-hd.putts;cnt.putt++}
+    for(const k in T){T[k]+=part[k];N[k]+=cnt[k]}holes++}}
+  return{T,N,holes}}
+function sgCard(rs){const L=strokesLost(rs);if(L.holes<3)return'';const per=k=>L.T[k]/L.holes*18;const rows=[['tee','Off the tee'],['app','Approach'],['arg','Around the green'],['putt','Putting']].map(([k,l])=>({k,l,v:per(k)}));
+  const mx=Math.max(1,...rows.map(o=>Math.abs(o.v))),worst=rows.reduce((a,b)=>b.v<a.v?b:a);const tot=rows.reduce((a,b)=>a+b.v,0);
+  return`<div class="card"><h3>${worst.v<0?esc(worst.l)+' costs you the most':'Strokes by area'}</h3><p class="mut" style="margin:4px 0 10px">Strokes per round against a scratch golfer · ${L.holes} holes</p><div class="sgl">${rows.map(o=>`<div class="sgr"><span>${o.k===worst.k&&o.v<0?'<b>'+esc(o.l)+'</b>':esc(o.l)}</span><div class="sgt"><div style="width:${Math.abs(o.v)/mx*100}%;background:${o.v<0?(o.k===worst.k?'#e2412b':'#e8907f'):'#2f7a3f'}"></div></div><b>${o.v>0?'+':''}${o.v.toFixed(1)}</b></div>`).join('')}</div><p class="mut" style="margin:10px 0 0">Total ${tot>0?'+':''}${tot.toFixed(1)} per round</p></div>`}
 function renderStats(){
   const el=$('v-stats'),cs=courseList();
   let rs=sortedRounds();if(ui.statCourse!=='all')rs=rs.filter(r=>r.courseId===ui.statCourse||S.courses[r.courseId].twin===ui.statCourse);if(ui.statN!=='all')rs=rs.slice(0,+ui.statN);
@@ -930,6 +950,7 @@ function renderStats(){
   <div class="kpi"><div class="v">${putts18!=null?putts18.toFixed(1):'–'}</div><div class="l">Putts per 18</div><div class="b">Benchmark ${B.putts}</div></div>
   </div></div>`;
   h+=`<div class="card"><h3>Strengths and weaknesses</h3><div class="sw">${[...ranked,...cats.filter(o=>!o.ok)].map(o=>{const col=o.s==null?'transparent':o.s>=0?'#2f7a3f':'#e2412b';const wd=o.s==null?0:Math.abs(o.s)/.6*50;return`<div class="swr"><span><b>${o.k}</b><br><span class="mut">${o.tip}</span></span><div class="swt"><div class="swb" style="background:${col};${o.s>=0?'left:50%':'right:50%'};width:${wd}%"></div></div><span>${o.ok?`<b>${o.f(o.v)}</b> <span class="mut">vs ${o.f(o.b)}</span>`:'<span class="mut">needs more data</span>'}</span></div>`}).join('')}</div></div>`;
+  h+=sgCard(rs);
   // tee & approach
   const fn=A.fir.n||1;
   const miss=(lab,v,c)=>v?`<div style="width:${v/fn*100}%;background:${c}" title="${Math.round(v/fn*100)}% ${lab}">${v/fn>=.16?Math.round(v/fn*100)+'% '+lab:v/fn>=.08?Math.round(v/fn*100)+'%':''}</div>`:'';
