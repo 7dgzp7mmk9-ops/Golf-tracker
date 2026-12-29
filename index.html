@@ -437,8 +437,17 @@ function hazards(c,n,src){const h=c.holes[n-1],g=geo(c,n),pin=pinOf(c,n);if(!src
     if(!best||best.rl.along>D+8||Math.abs(best.rl.lat)>35)continue;const l='To '+(best.rl.lat>0?'R':'L')+' '+(sh.t==='water'?'Water':'Bunker');if(out.some(o=>o.l===l&&Math.abs(o.d-best.d)<8))continue;out.push({l,d:best.d})}
   return out.sort((a,b)=>a.d-b.d).slice(0,3)}
 function targetFor(c,n,r,hd,src){const k=(hd.shots||[]).length,t=ui.target;if(t&&t.n===n&&t.r===r.id&&t.k===k)return t;const pin=pinOf(c,n),g=geo(c,n);if(!pin||!g.s||!src||src.x==null)return null;const D=g.d(src,pin);if(!D)return null;
-  const h=c.holes[n-1],a=clubAvgs();if(ui.planOn){const P=holePlan(D,walk(c,n,hd).lie).clubs;if(P.length){const d1=Math.min(D,a[P[0][0]]),f=d1/D;return{x:+(src.x+(pin.x-src.x)*f).toFixed(5),y:+(src.y+(pin.y-src.y)*f).toFixed(5),n,r:r.id,k,plan:1}}}const dg=k===0&&!(hd.len>0)&&(h.hz||[]).find(z=>z.l==='Dogleg');if(dg)return{x:dg.x,y:dg.y,n,r:r.id,k};let d=D;if(!(D<=230&&(k>0||h.par===3)))d=Math.max(D*.4,Math.min(k===0&&h.par>3?a.D:a['5i'],D-70));const f=d/D;return{x:+(src.x+(pin.x-src.x)*f).toFixed(5),y:+(src.y+(pin.y-src.y)*f).toFixed(5),n,r:r.id,k}}
-function planRest(c,n,T){const pin=pinOf(c,n),g=geo(c,n),a=clubAvgs(),out=[];if(!T||!pin||!g.s)return out;let p=T,D=g.d(T,pin);for(let i=0;i<3&&D>25;i++){const k=suggestClub(D);if(!k)break;const st=Math.min(a[k],D);const f=st/D;const q={x:p.x+(pin.x-p.x)*f,y:p.y+(pin.y-p.y)*f};out.push({k,q,st,at:st>=D-1});p=q;D=g.d(p,pin)}return out}
+  const h=c.holes[n-1],a=clubAvgs();if(ui.planOn){const P=planLegs(c,n,src,shotsToGreen(c,n,r)-k,k===0,walk(c,n,hd).lie);if(P.length){const d1=P[0].st,f=d1/D;return{x:+(src.x+(pin.x-src.x)*f).toFixed(5),y:+(src.y+(pin.y-src.y)*f).toFixed(5),n,r:r.id,k,plan:1}}}const dg=k===0&&!(hd.len>0)&&(h.hz||[]).find(z=>z.l==='Dogleg');if(dg)return{x:dg.x,y:dg.y,n,r:r.id,k};let d=D;if(!(D<=230&&(k>0||h.par===3)))d=Math.max(D*.4,Math.min(k===0&&h.par>3?a.D:a['5i'],D-70));const f=d/D;return{x:+(src.x+(pin.x-src.x)*f).toFixed(5),y:+(src.y+(pin.y-src.y)*f).toFixed(5),n,r:r.id,k}}
+let _pc=null;function planCache(){if(_pc)return _pc;const a=clubAvgs(),cf={};for(const k of CLUBS){if(k==='P')continue;const o=confOf(k);cf[k]=o?o.p:60}_pc={a,cf};queueMicrotask(()=>{_pc=null});return _pc}
+function shotsToGreen(c,n,r){const h=c.holes[n-1];let m=Math.max(1,(h.par||4)-2);const hc=r&&(r.ga!=null&&r.ga!==''?r.ga:r.uga);const H=hc!=null&&hc!==''?+hc:myHcp();if(H!=null&&!isNaN(H)&&H>=27)m++;return m}
+function pickClub(d,m,allowD,lie){if(!(d>0))return null;if(lie==='Bunker'&&d<60&&CLUBS.includes('SW'))return'SW';const {a,cf}=planCache();const ks=CLUBS.filter(k=>k!=='P'&&(allowD||k!=='D')&&a[k]>0);if(!ks.length)return null;
+  const near=(L)=>L.reduce((b,k)=>Math.abs(a[k]-d)<Math.abs(a[b]-d)?k:b,L[0]);
+  if(m<=1){const tol=Math.max(10,d*.08),ok=ks.filter(k=>Math.abs(a[k]-d)<=tol);if(!ok.length)return near(ks);return ok.reduce((b,k)=>cf[k]>cf[b]||(cf[k]===cf[b]&&Math.abs(a[k]-d)<Math.abs(a[b]-d))?k:b,ok[0])}
+  const maxR=Math.max(0,...ks.filter(k=>k!=='D').map(k=>a[k]));const ok=ks.filter(k=>a[k]<=d-30&&d-a[k]<=(m-1)*maxR+10);
+  if(!ok.length){const lay=ks.filter(k=>a[k]<=d-30);return lay.length?lay.reduce((b,k)=>a[k]>a[b]?k:b,lay[0]):near(ks)}
+  return ok.reduce((b,k)=>cf[k]+.25*a[k]>cf[b]+.25*a[b]?k:b,ok[0])}
+function planLegs(c,n,from,m,allowD,lie){const pin=pinOf(c,n),g=geo(c,n),a=planCache().a,out=[];if(!from||from.x==null||!pin||!g.s)return out;let p=from,D=g.d(from,pin);m=Math.max(1,m);for(let i=0;i<Math.min(m,4)&&D>25;i++){const k=pickClub(D,m-i,allowD&&i===0,i===0?lie:null);if(!k)break;const st=Math.min(a[k],D),f=st/D,q={x:p.x+(pin.x-p.x)*f,y:p.y+(pin.y-p.y)*f};out.push({k,q,st,at:st>=D-1});p=q;D=g.d(p,pin)}return out}
+function planRest(c,n,T,r,hd){return planLegs(c,n,T,shotsToGreen(c,n,r)-((hd&&hd.shots)||[]).length-1,false,null)}
 const mD=d=>d==null||isNaN(d)?'–':Math.round(fromM(d))+unit();
 const CHEV='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6l5 5 5-5"/></svg>';
 const FLAG='<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M5 18V3h10l-2 3.5 2 3.5H5"/></svg>';
@@ -701,11 +710,11 @@ function renderPlay(){
   if(me)dots.push({x:me.x,y:me.y,c:'#1e88e5',ring:'#fff',r:8,sw:3});if(me&&live)extra.push(me);
   if(canGPS()&&S.settings.gpsOn&&!GPS.on&&!GPS.auto){GPS.auto=true;setTimeout(()=>{if(!GPS.on)gpsToggle()},0)}
   const T=ui.planOn&&live&&src&&src.x!=null?targetFor(c,n,r,hd,src):null;
-  const PR=ui.planOn&&T?planRest(c,n,T):[];  const sc=holeScore(hd);
+  const PR=ui.planOn&&T?planRest(c,n,T,r,hd):[];  const sc=holeScore(hd);
   let cp='',FC=null,HZ=[],gmsg='';
   if(live&&src.x!=null&&toPinNow!=null){const F=fcb(c,n,src);const k=F&&F.pin&&!live2?toPinNow/F.pin:1;if(F&&F.f!=null)FC={f:F.f*k,c:F.c*k,b:F.b*k};HZ=hazards(c,n,src).map(z=>({...z,d:z.d*k}));
     if(GPS.on&&!me)gmsg=GPS.err==='blocked'?'Location blocked':GPS.err||!GPS.pos?'Finding you…':meDist!=null?(meDist>=1000?(meDist/1000).toFixed(1)+' km':fmtD(meDist))+' from this hole':'No map position';
-    const cd=FC?FC.c:toPinNow,sk=w.lie==='Bunker'&&cd<60?'SW':suggestClub(T?g.d(src,T):cd);if(sk&&!ui.pending)cp=`<div class="clubpill">${esc(CLUBN[sk])}</div>`}
+    const cd=FC?FC.c:toPinNow,sk=pickClub(T?g.d(src,T):cd,1,!shots.length,w.lie);if(sk&&!ui.pending)cp=`<div class="clubpill">${esc(CLUBN[sk])}</div>`}
   let panel='',sheet='';
   if(c.scoreOnly)panel='<style>#pmap,.rside,.ovl,.gpsmsg,.herebtn,.clubpill{display:none!important}</style>';
   if(!ready&&!(hd.done||hd.manual!=null))panel+=(()=>{const q=ui.qs&&ui.qs.n===n?ui.qs:{n,s:h.par,p:2,f:null};return`<details class="cad" open><summary>Score only</summary><div class="qsg"><div><div class="lbl" style="margin-top:0">Strokes</div><div class="stp"><button data-act="qs" data-f="s" data-k="-1" aria-label="One less stroke">−</button><b>${q.s}</b><button data-act="qs" data-f="s" data-k="1" aria-label="One more stroke">+</button></div></div><div><div class="lbl" style="margin-top:0">Putts</div><div class="stp"><button data-act="qs" data-f="p" data-k="-1" aria-label="One less putt">−</button><b>${q.p}</b><button data-act="qs" data-f="p" data-k="1" aria-label="One more putt">+</button></div></div></div>${h.par>3?`<div class="lbl">Tee shot</div><div class="chips">${[['L','← Left'],['H','Fairway'],['R','Right →']].map(([k,l])=>`<button class="chip" data-act="qs" data-f="f" data-k="${k}" aria-pressed="${q.f===k}">${l}</button>`).join('')}</div>`:''}<button class="btn" style="width:100%;margin-top:12px" data-act="qsave">Save ${q.s}${pts(c,n,{manual:q.s},r)!=null?' · '+pts(c,n,{manual:q.s},r)+' pt'+(pts(c,n,{manual:q.s},r)===1?'':'s'):''}</button></details>`})();
@@ -747,10 +756,10 @@ function renderPlay(){
   const svg=el.querySelector('#pmap svg');
   fitStage(svg,tee||teeOf(c,n),pin);
   {const im=[...svg.querySelectorAll('image[href*="arcgisonline"]')];let bad=0,done=false;im.forEach(e=>e.addEventListener('error',()=>{bad++;if(!done&&bad>=Math.max(1,im.length/2)){done=true;ui.satFail=true;render()}}))}
-  OV={svg,g,src:src&&src.x!=null?src:null,T,pin,live,plan:PR,planOn:!!ui.planOn,k1:T&&src&&src.x!=null?(w.lie==='Bunker'&&g.d(src,T)<60?'SW':suggestClub(g.d(src,T))):null,showSrc:live&&!live2&&!shots.length&&ui.edit==null};
+  OV={svg,g,src:src&&src.x!=null?src:null,T,pin,live,plan:PR,planOn:!!ui.planOn,k1:T&&src&&src.x!=null?pickClub(g.d(src,T),1,!shots.length,w.lie):null,showSrc:live&&!live2&&!shots.length&&ui.edit==null};
   new MutationObserver(placeOvl).observe(svg,{attributes:true,attributeFilter:['viewBox']});placeOvl();
   const tg=el.querySelector('#ov-tgt');if(tg&&T){let drag=false;tg.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();drag=true;try{tg.setPointerCapture(e.pointerId)}catch(_){}});
-    tg.addEventListener('pointermove',e=>{if(!drag)return;const q=svgPoint(svg,e);ui.target={x:q.x,y:q.y,n,r:r.id,k:shots.length};OV.T=ui.target;if(ui.planOn){OV.plan=planRest(c,n,OV.T);const dd=g.d(src,OV.T);OV.k1=w.lie==='Bunker'&&dd<60?'SW':suggestClub(dd)}placeOvl()});
+    tg.addEventListener('pointermove',e=>{if(!drag)return;const q=svgPoint(svg,e);ui.target={x:q.x,y:q.y,n,r:r.id,k:shots.length};OV.T=ui.target;if(ui.planOn){OV.plan=planRest(c,n,OV.T,r,hd);OV.k1=pickClub(g.d(src,OV.T),1,!shots.length,w.lie)}placeOvl()});
     const up=()=>{if(!drag)return;drag=false;render()};tg.addEventListener('pointerup',up);tg.addEventListener('pointercancel',up)}
   if(ui.zoom&&ui.follow){ui.follow=false;const pc=svg.querySelector('#pend'),v=svg.viewBox.baseVal;if(pc){const x=+pc.getAttribute('cx'),y=+pc.getAttribute('cy');if(x<v.x+v.width*.1||x>v.x+v.width*.9||y<v.y+v.height*.1||y>v.y+v.height*.9){ui.zoom.vb=[x-v.width/2,y-v.height/2,v.width,v.height];svg.setAttribute('viewBox',ui.zoom.vb.join(' '))}}}
   gestures(svg,ev=>{if(!ready)return;const q=svgPoint(svg,ev);
