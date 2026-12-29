@@ -438,7 +438,7 @@ function hazards(c,n,src){const h=c.holes[n-1],g=geo(c,n),pin=pinOf(c,n);if(!src
   return out.sort((a,b)=>a.d-b.d).slice(0,3)}
 function targetFor(c,n,r,hd,src){const k=(hd.shots||[]).length,t=ui.target;if(t&&t.n===n&&t.r===r.id&&t.k===k)return t;const pin=pinOf(c,n),g=geo(c,n);if(!pin||!g.s||!src||src.x==null)return null;const D=g.d(src,pin);if(!D)return null;
   const h=c.holes[n-1],a=clubAvgs();if(ui.planOn){const P=planLegs(c,n,src,shotsToGreen(c,n,r)-k,k===0,walk(c,n,hd).lie);if(P.length){const d1=P[0].st,f=d1/D;return{x:+(src.x+(pin.x-src.x)*f).toFixed(5),y:+(src.y+(pin.y-src.y)*f).toFixed(5),n,r:r.id,k,plan:1}}}const dg=k===0&&!(hd.len>0)&&(h.hz||[]).find(z=>z.l==='Dogleg');if(dg)return{x:dg.x,y:dg.y,n,r:r.id,k};let d=D;if(!(D<=230&&(k>0||h.par===3)))d=Math.max(D*.4,Math.min(k===0&&h.par>3?a.D:a['5i'],D-70));const f=d/D;return{x:+(src.x+(pin.x-src.x)*f).toFixed(5),y:+(src.y+(pin.y-src.y)*f).toFixed(5),n,r:r.id,k}}
-let _pc=null;function planCache(){if(_pc)return _pc;const a=clubAvgs(),cf={};for(const k of CLUBS){if(k==='P')continue;const o=confOf(k);cf[k]=o?o.p:60}_pc={a,cf};queueMicrotask(()=>{_pc=null});return _pc}
+let _pc=null;function planCache(){if(_pc)return _pc;const a=clubAvgs(),cf={};_pc={a,cf,ls:{}};for(const k of CLUBS){if(k==='P')continue;const o=confOf(k);cf[k]=o?o.p:60}queueMicrotask(()=>{_pc=null});return _pc}
 function shotsToGreen(c,n,r){const h=c.holes[n-1];let m=Math.max(1,(h.par||4)-2);const hc=r&&(r.ga!=null&&r.ga!==''?r.ga:r.uga);const H=hc!=null&&hc!==''?+hc:myHcp();if(H!=null&&!isNaN(H)&&H>=27)m++;return m}
 function pickClub(d,m,allowD,lie){if(!(d>0))return null;if(lie==='Bunker'&&d<60&&CLUBS.includes('SW'))return'SW';const {a,cf}=planCache();const ks=CLUBS.filter(k=>k!=='P'&&(allowD||k!=='D')&&a[k]>0);if(!ks.length)return null;
   const near=(L)=>L.reduce((b,k)=>Math.abs(a[k]-d)<Math.abs(a[b]-d)?k:b,L[0]);
@@ -446,6 +446,15 @@ function pickClub(d,m,allowD,lie){if(!(d>0))return null;if(lie==='Bunker'&&d<60&
   const maxR=Math.max(0,...ks.filter(k=>k!=='D').map(k=>a[k]));const ok=ks.filter(k=>a[k]<=d-30&&d-a[k]<=(m-1)*maxR+10);
   if(!ok.length){const lay=ks.filter(k=>a[k]<=d-30);return lay.length?lay.reduce((b,k)=>a[k]>a[b]?k:b,lay[0]):near(ks)}
   return ok.reduce((b,k)=>cf[k]+.25*a[k]>cf[b]+.25*a[b]?k:b,ok[0])}
+function landStat(k){const P=planCache();if(k in P.ls)return P.ls[k];const sh=dispShots(k).filter(x=>!x.est);let o=null;
+  if(sh.length>=3){const m=f=>sh.reduce((a,x)=>a+f(x),0)/sh.length,ma=m(x=>x.along),ml=m(x=>x.lat),sa=Math.sqrt(m(x=>(x.along-ma)**2)),sl=Math.sqrt(m(x=>(x.lat-ml)**2));o={ml,sa:Math.max(4,sa),sl:Math.max(4,sl),n:sh.length}}
+  else{const d=P.a[k]||100;o={ml:0,sa:d*.12,sl:d*.1,n:0}}return P.ls[k]=o}
+function landZones(svg,legs){let G=svg.querySelector('#lz');if(!G){G=document.createElementNS('http://www.w3.org/2000/svg','g');G.id='lz';G.setAttribute('pointer-events','none');const t1=svg.querySelector('#tl1');t1?svg.insertBefore(G,t1):svg.appendChild(G)}
+  if(!legs.length){G.innerHTML='';return}const c=OV.g.cv,sc=OV.g.s;if(!c||!sc){G.innerHTML='';return}
+  G.innerHTML=legs.map(({a,b,k})=>{if(!a||!b||!k||k==='P')return'';const st=landStat(k),dx=(b.x-a.x)*c.w,dy=(b.y-a.y)*c.h,L=Math.hypot(dx,dy);if(!L)return'';const ux=dx/L,uy=dy/L,px=-uy,py=ux;
+    const pt=(al,lt)=>({x:b.x+(ux*al+px*lt)/sc/c.w,y:b.y+(uy*al+py*lt)/sc/c.h});const K=1.5,C=scrP(svg,pt(0,st.ml)),A=scrP(svg,pt(st.sa*K,st.ml)),B=scrP(svg,pt(0,st.ml+st.sl*K));
+    const ra=Math.hypot(A.sx-C.sx,A.sy-C.sy),rb=Math.hypot(B.sx-C.sx,B.sy-C.sy),ang=Math.atan2(A.sy-C.sy,A.sx-C.sx)*180/Math.PI;
+    return`<ellipse cx="${C.sx.toFixed(1)}" cy="${C.sy.toFixed(1)}" rx="${ra.toFixed(1)}" ry="${rb.toFixed(1)}" transform="rotate(${ang.toFixed(1)} ${C.sx.toFixed(1)} ${C.sy.toFixed(1)})" fill="rgba(255,214,0,${st.n?.26:.16})" stroke="rgba(255,214,0,.85)" stroke-width="${(ra/40).toFixed(2)}" stroke-dasharray="${st.n?'none':(ra/10).toFixed(1)}"/>`}).join('')}
 function bestCombo(D,m,allowD,lie){const {a,cf}=planCache();if(!(D>0))return null;const ks=CLUBS.filter(k=>k!=='P'&&a[k]>0);if(!ks.length)return null;let best=null,bs=-1e9;m=Math.max(1,Math.min(m,4));
   const appr=(R)=>{const tol=Math.max(10,R*.08);let b=null;for(const k of ks){if(k==='D')continue;if(Math.abs(a[k]-R)<=tol&&(!b||cf[k]>cf[b]||(cf[k]===cf[b]&&Math.abs(a[k]-R)<Math.abs(a[b]-R))))b=k}return b};
   const rec=(seq,S,csum)=>{const R=D-S;const L=seq.length;
@@ -471,6 +480,7 @@ function placeOvl(){if(!OV||!OV.svg.isConnected)return;const {svg,g,src,T,pin}=O
   const P=pin&&scrP(svg,pin),S2=src&&src.x!=null?scrP(svg,src):null,Tq=T?scrP(svg,T):null,near=T&&g.d(T,pin)<4;
   pos($o('ov-src'),OV.showSrc?S2:null);pos($o('ov-flag'),OV.live&&!near?P:null);pos($o('ov-tgt'),Tq);
   const l1=svg.querySelector('#tl1'),l2=svg.querySelector('#tl2');if(l1&&S2&&Tq){l1.setAttribute('x1',S2.sx);l1.setAttribute('y1',S2.sy);l1.setAttribute('x2',Tq.sx);l1.setAttribute('y2',Tq.sy)}const pl=OV.plan||[],way=pl.filter(z=>!z.at),WQ=way.map(z=>scrP(svg,z.q));if(l2&&Tq&&P){l2.setAttribute('points',[Tq,...WQ,P].map(q=>q.sx+','+q.sy).join(' '));l2.style.display=near?'none':''}
+  if(OV.planOn&&T&&src){const pts=[T,...way.map(z=>z.q),pin],lg=[{a:src,b:T,k:OV.k1}];pl.forEach((z,i)=>lg.push({a:pts[i],b:pts[i+1],k:z.k}));landZones(svg,lg)}else landZones(svg,[]);
   const lab=z=>mD(z.st)+(OV.planOn&&z.k?' · '+CLUBN[z.k]:'');const chain=[Tq,...WQ,P];document.querySelectorAll('.ovl .tgt.sm').forEach((e,i)=>pos(e,WQ[i]||null));document.querySelectorAll('.ovl .pp').forEach((e,i)=>{const z=pl[i+1],A=chain[i+1],B=chain[i+2];if(!z||!A||!B||near){pos(e,null);return}e.textContent=lab(z);pos(e,{x:(A.x+B.x)/2,y:(A.y+B.y)/2})});
   const p1=$o('ov-p1'),p2=$o('ov-p2');if(T&&S2){p1.textContent=mD(g.d(src,T))+(OV.planOn&&OV.k1?' · '+CLUBN[OV.k1]:'');pos(p1,{x:(S2.x+Tq.x)/2,y:(S2.y+Tq.y)/2+(near?0:0)})}else pos(p1,null);
   if(T&&!near){const z=pl[0],B=WQ[0]||P;p2.textContent=z?lab(z):mD(g.d(T,pin));pos(p2,{x:(Tq.x+B.x)/2,y:(Tq.y+B.y)/2})}else pos(p2,null)}
