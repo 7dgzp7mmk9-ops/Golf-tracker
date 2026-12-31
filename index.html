@@ -536,10 +536,12 @@ function rateGet(c,tee,g,sc){const s=(S.settings.rate||{})[c.id+'|'+tee+'|'+g+'|
 function parOf(c,nine){return played(c,{nine:nine==='front'||nine==='back'?nine:null}).reduce((a,k)=>a+c.holes[k-1].par,0)}
 function dailyHcp(H,cr,sl,par,nine,g){if(H==null||H===''||cr==null||cr===''||!sl||isNaN(+H)||isNaN(+cr))return null;H=+H;cr=+cr;sl=+sl;return Math.round(((nine?Math.round(H*5)/10:H)*sl/113+(cr-par))*.93*(CFAC[g]||CFAC.M))}
 function roundAGS(r){const c=S.courses[r.courseId];if(!c)return null;const PL=played(c,r);let ags=0,par=0;for(const k of PL){const sc=holeScore(r.holes?.[k]);if(sc==null)return null;const h=c.holes[k-1],so=shotsOn(c,k,r);ags+=Math.min(sc,h.par+2+(so!=null?so:3));par+=h.par}return{ags,par,n:PL.length}}
-function scoreList(){const L=[];for(const r of Object.values(S.rounds)){if(!S.courses[r.courseId]||r.demo)continue;const a=roundAGS(r);if(!a||(a.n!==9&&a.n!==18))continue;const cr=r.cr!=null?+r.cr:a.par,sl=+r.sl||113;L.push({date:r.date||'',t:r.created||0,nine:a.n===9,d:113/sl*(a.ags-cr),rated:r.cr!=null&&!!r.sl})}
+function scoreList(){const L=[];for(const r of Object.values(S.rounds)){if(!S.courses[r.courseId]||r.demo)continue;const a=roundAGS(r);if(!a||(a.n!==9&&a.n!==18))continue;const cr=r.cr!=null?+r.cr:a.par,sl=+r.sl||113;const hi=r.ga!=null&&r.ga!==''?+r.ga:r.uga!=null&&r.uga!==''?+r.uga:null;L.push({date:r.date||'',t:r.created||0,nine:a.n===9,hi:isNaN(hi)?null:hi,d:113/sl*(a.ags-cr),rated:r.cr!=null&&!!r.sl})}
   for(const x of S.settings.past||[]){if(!(x.gross>0&&x.cr>0&&x.sl>0))continue;L.push({date:x.date||'',t:x.t||0,nine:+x.holes===9,d:113/x.sl*(x.gross-x.cr),rated:true,past:1})}
-  L.sort((a,b)=>a.date.localeCompare(b.date)||a.t-b.t);const out=[];let held=null;for(const x of L){if(!x.nine){out.push(x);continue}if(held){out.push({date:x.date,d:held.d+x.d,rated:held.rated&&x.rated,pair:1});held=null}else held=x}
-  return{ds:out.reverse().slice(0,20),held:!!held}}
+  L.sort((a,b)=>a.date.localeCompare(b.date)||a.t-b.t);const out=[];const run=()=>{const ds=out.slice(-20);if(ds.length<3)return null;const [k,adj]=WHS[ds.length];return ds.map(x=>x.d).sort((a,b)=>a-b).slice(0,k).reduce((a,b)=>a+b,0)/k+adj};
+  for(const x of L){if(!x.nine){out.push(x);continue}let hi=x.hi!=null?x.hi:officialH();if(hi==null)hi=run();const d9=Math.round(x.d*10)/10;const ex=hi!=null?expNine(hi):d9;out.push({date:x.date,d:d9+ex,rated:x.rated,nine:1,exp:ex})}
+  return{ds:out.reverse().slice(0,20),held:false}}
+const expNine=hi=>Math.round((0.52*Math.min(54,Math.max(-10,hi))+1.2)*10)/10;
 function unofficialHcp(){const {ds,held}=scoreList();if(ds.length<3)return{n:ds.length,held};const [k,adj]=WHS[ds.length];const low=ds.map(x=>x.d).sort((a,b)=>a-b).slice(0,k);return{n:ds.length,held,v:Math.min(54,Math.round((low.reduce((a,b)=>a+b,0)/k+adj)*10)/10)}}
 const officialH=()=>{const v=S.settings.ga;return v==null||v===''||isNaN(+v)?null:+v};
 function hcpNow(){const o=officialH();if(o!=null)return{v:o,off:true};const u=unofficialHcp();return u.v!=null?{v:u.v,off:false}:null}
